@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyAISkills</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_sources">Sources</string>
+    <string name="scale_percent">%1$d%</string>
+    <string name="scale_smaller">Make everything smaller</string>
+    <string name="scale_bigger">Make everything bigger</string>
+    <string name="scale_reset">Size %1$d%. Go back to 100%</string>
+</resources>

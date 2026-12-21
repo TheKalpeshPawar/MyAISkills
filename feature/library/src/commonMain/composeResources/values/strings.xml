@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sync">Sync</string>
+    <string name="library_sync_all">Sync All</string>
+    <string name="library_sync_description">Sync %1$s</string>
+    <plurals name="library_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="library_folders">
+        <item quantity="one">%1$s installed in %2$d folder</item>
+        <item quantity="other">%1$s installed across %2$d folders</item>
+    </plurals>
+    <string name="library_matches">%1$d of %2$s</string>
+    <string name="library_search">Search by name or summary</string>
+    <string name="library_filter_type">Type</string>
+    <string name="library_filter_agent">Agent</string>
+    <string name="library_filter_folder">Folder</string>
+    <string name="library_all_types">All Types</string>
+    <string name="library_all_agents">All Agents</string>
+    <string name="library_all_folders">All Folders</string>
+    <string name="library_no_results">No item matches your search and filters.</string>
+    <string name="library_clear">Clear All</string>
+    <string name="library_progress">Reading %1$s, %2$d of %3$d</string>
+    <string name="library_result">Last sync: %1$d new, %2$d changed, %3$d removed</string>
+    <string name="library_result_none">Last sync: nothing changed</string>
+    <string name="library_failed">These folders could not be synced, so their last known items are shown: %1$s</string>
+    <string name="library_problems">Some files could not be read:</string>
+    <string name="library_problems_more">%1$d more</string>
+    <string name="library_broken_link">This link leads to a file that no longer exists.</string>
+    <plurals name="library_no_summary">
+        <item quantity="one">%1$d item has no current AI summary. Call %2$s in your AI agent, then sync again.</item>
+        <item quantity="other">%1$d items have no current AI summary. Call %2$s in your AI agent, then sync again.</item>
+    </plurals>
+    <string name="library_copy_command">Copy Command</string>
+    <string name="library_get_skill">Get the Skill</string>
+    <string name="library_page_failed">The browser could not be opened.</string>
+    <string name="library_copied">Copied</string>
+    <string name="library_copy_failed">The command could not be copied.</string>
+    <string name="library_export_failed">The file for your AI agent could not be written, so it cannot see the latest items: %1$s</string>
+    <string name="library_import_unreadable">The file with the summaries of your AI agent cannot be read. Run the skill again to replace it.</string>
+    <string name="library_import_version">The skill and this app do not fit together. Update both, then run the skill again.</string>
+    <string name="library_import_permission">The app is not allowed to read the summaries of your AI agent.</string>
+    <string name="library_import_refused">Some summaries of your AI agent were incomplete or too long, so they were not used. Run the skill again.</string>
+    <string name="library_group_empty">No items of the chosen agents were found here.</string>
+    <string name="library_no_description">This item has no description.</string>
+    <string name="library_overrides">Overrides</string>
+    <string name="library_overridden">Overridden</string>
+    <string name="library_linked">Linked</string>
+    <string name="library_nothing_found">Nothing was found in the folders that are read. Add your project folders to look there too.</string>
+    <string name="library_open_sources">Choose Project Folders in Sources</string>
+</resources>

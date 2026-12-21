@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sources_agents_title">Agents</string>
+    <string name="sources_agents_text">Choose which AI agents are read in all folders.</string>
+    <string name="sources_agents_count">%1$d of %2$d selected</string>
+    <string name="sources_agents_none">No AI agent was found yet. Add a folder that holds one, such as a project with a .claude folder.</string>
+    <string name="sources_folders_title">Folders</string>
+    <string name="sources_folders_text">Removing a folder only takes it out of MyAISkills. The files stay on the disk.</string>
+    <string name="sources_folders_empty">Add your project folders to see their skills, agents, commands, plugins and hooks next to the global ones.</string>
+    <plurals name="sources_folders_count">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
+    <string name="sources_add">Add Folder</string>
+    <string name="sources_remove">Remove</string>
+    <string name="sources_remove_description">Remove %1$s</string>
+    <string name="sources_undo">Undo</string>
+    <string name="sources_global">Global</string>
+    <string name="sources_found">Found:</string>
+    <string name="sources_found_none">No AI agent was found here.</string>
+    <string name="sources_follows">Follows the choice for all folders</string>
+    <string name="sources_own_choice">Own choice</string>
+    <string name="sources_missing">Not available</string>
+    <string name="sources_removed">%1$s was removed.</string>
+    <string name="sources_already_added">%1$s is already in the list.</string>
+    <string name="sources_picker_failed">The folder picker could not be opened.</string>
+    <string name="sources_active">Active:</string>
+    <string name="sources_active_none">No agent is read here.</string>
+    <string name="sources_follow">Follow general choice</string>
+    <string name="sources_advanced">Advanced: Own agents</string>
+    <string name="sources_advanced_text">Choose the agents for this place only. Sync to read agents that you add.</string>
+</resources>

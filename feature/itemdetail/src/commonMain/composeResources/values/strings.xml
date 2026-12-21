@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="itemdetail_close">Close</string>
+    <string name="itemdetail_missing">This item is no longer in the library.</string>
+    <string name="itemdetail_linked">Linked</string>
+    <string name="itemdetail_replaces">This item is used instead of the one with the same name in %1$s.</string>
+    <string name="itemdetail_replaced">The item with the same name in %1$s is used instead of this one.</string>
+    <string name="itemdetail_show_other">Show it</string>
+    <string name="itemdetail_summary">AI summary</string>
+    <string name="itemdetail_summary_old">The item has changed since this summary was written. Call %1$s in your AI agent to update it.</string>
+    <string name="itemdetail_summary_none">No summary has been written yet. Call %1$s in your AI agent, then sync again.</string>
+    <string name="itemdetail_summary_by">Written by %1$s</string>
+    <string name="itemdetail_summary_by_model">Written by %1$s with %2$s</string>
+    <string name="itemdetail_description">Description</string>
+    <string name="itemdetail_version">Version</string>
+    <string name="itemdetail_event">Event</string>
+    <string name="itemdetail_matcher">Matcher</string>
+    <string name="itemdetail_command">Command</string>
+    <string name="itemdetail_script">Script</string>
+    <string name="itemdetail_location">Location</string>
+    <string name="itemdetail_stored">Stored at</string>
+    <string name="itemdetail_original">Linked from</string>
+    <string name="itemdetail_copy">Copy Path</string>
+    <string name="itemdetail_copied">Copied</string>
+    <string name="itemdetail_copy_failed">The path could not be copied.</string>
+    <string name="itemdetail_open">Open Folder</string>
+    <string name="itemdetail_open_failed">The folder could not be opened.</string>
+    <string name="itemdetail_cut">The file is longer. Only its beginning is shown.</string>
+    <string name="itemdetail_empty">The file is empty.</string>
+</resources>
