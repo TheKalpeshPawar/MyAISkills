@@ -27,7 +27,6 @@ class SyncRunner internal constructor(
     private val engine: SyncEngine,
     private val scope: CoroutineScope,
 ) {
-    private val running = MutableStateFlow(false)
     private val waiting = MutableStateFlow(emptySet<SourceId>())
     private val mutableState = MutableStateFlow(SyncState())
 
@@ -38,8 +37,7 @@ class SyncRunner internal constructor(
 
     /** Starts a sync of one source, or of all when [only] is null. It is ignored while another one runs. */
     fun sync(only: SourceId? = null) {
-        if (!running.compareAndSet(expect = false, update = true)) return
-        mutableState.update { it.copy(isRunning = true) }
+        if (!tryStart()) return
         scope.launch { complete { engine.scan(only) } }
     }
 
@@ -48,15 +46,17 @@ class SyncRunner internal constructor(
         waiting.update { it + sources }
         scope.launch {
             while (waiting.value.isNotEmpty()) {
-                if (running.compareAndSet(expect = false, update = true)) {
-                    mutableState.update { it.copy(isRunning = true) }
+                if (tryStart()) {
                     complete { engine.scan(waiting.getAndUpdate { emptySet() }) }
                 } else {
-                    running.first { isBusy -> !isBusy }
+                    state.first { !it.isRunning }
                 }
             }
         }
     }
+
+    /** Marks a sync as running, or returns false when one runs already. */
+    private fun tryStart(): Boolean = !mutableState.getAndUpdate { it.copy(isRunning = true) }.isRunning
 
     private suspend fun complete(scan: suspend () -> List<SourceReport>) {
         try {
@@ -64,7 +64,6 @@ class SyncRunner internal constructor(
             mutableState.update { it.copy(latest = latest, reports = it.reports + latest.associateBy { report -> report.source }) }
         } finally {
             mutableState.update { it.copy(isRunning = false) }
-            running.value = false
         }
     }
 }

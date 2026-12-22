@@ -3,6 +3,7 @@ package com.thekalpeshpawar.myaiskills.core.sync
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
@@ -44,6 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
@@ -263,6 +265,22 @@ class SyncEngineTest {
         second.join()
 
         assertThat(reports).containsExactly(SourceReport(app, added = ids("a")), SourceReport(app))
+    }
+
+    @Test
+    fun `a sync can start in the moment the last one is shown as finished`() = runTest {
+        onDisk(item("a"))
+        val runner = SyncRunner(engine, backgroundScope)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            runner.state.first { it.latest.isNotEmpty() && !it.isRunning }
+            runner.sync(app)
+        }
+
+        runner.sync(app)
+        runCurrent()
+
+        assertThat(disk.readFolders).hasSize(2)
+        assertThat(runner.state.value.isRunning).isEqualTo(false)
     }
 
     @Test
