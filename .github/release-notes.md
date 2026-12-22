@@ -5,7 +5,7 @@ MyAISkills shows which AI skills, agents, commands, plugins and hooks are instal
 | Ubuntu | `ubuntu-x64.deb` |
 | Fedora | `fedora-x64.rpm` |
 | Arch Linux | `arch-x64.pkg.tar.zst`: install it with `sudo pacman -U` |
-| Other Linux systems | `linux-x64.AppImage`: make it executable and start it |
+| Any Linux system | `linux-x64.AppImage`: nothing to install, make it executable and open it |
 | Windows | `windows-x64.exe` |
 | macOS with an Apple chip | `macos-arm64.dmg` |
 | macOS with an Intel chip | `macos-x64.dmg` |

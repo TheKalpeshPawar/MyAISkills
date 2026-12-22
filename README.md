@@ -30,7 +30,7 @@ Download the file for your system from the [latest release](https://github.com/T
 | Ubuntu | `ubuntu-x64.deb` | `sudo apt install ./MyAISkills-*.deb` |
 | Fedora | `fedora-x64.rpm` | `sudo dnf install ./MyAISkills-*.rpm` |
 | Arch Linux | `arch-x64.pkg.tar.zst` | `sudo pacman -U MyAISkills-*.pkg.tar.zst` |
-| Other Linux systems | `linux-x64.AppImage` | Make the file executable and open it |
+| Any Linux system | `linux-x64.AppImage` | Nothing to install: make the file executable and open it |
 | Windows | `windows-x64.exe` | Open the file |
 | macOS with an Apple chip | `macos-arm64.dmg` | Open the file and drag the app to Applications |
 | macOS with an Intel chip | `macos-x64.dmg` | Open the file and drag the app to Applications |
