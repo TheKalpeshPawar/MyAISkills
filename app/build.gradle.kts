@@ -1,3 +1,5 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
 plugins {
     alias(libs.plugins.myaiskills.cmp.feature)
 }
@@ -37,10 +39,28 @@ compose.desktop {
         mainClass = "com.thekalpeshpawar.myaiskills.MainKt"
         nativeDistributions {
             packageName = "MyAISkills"
+            packageVersion = "1.0.0"
+            description = "See the AI skills, agents, commands, plugins and hooks on your computer"
+            vendor = "Kalpesh Pawar"
+            licenseFile.set(rootProject.file("LICENSE"))
+            targetFormats(TargetFormat.Deb, TargetFormat.Exe, TargetFormat.Dmg)
             modules("java.instrument", "jdk.security.auth", "jdk.unsupported")
-            linux { iconFile.set(file("src/commonMain/composeResources/drawable/app_icon.png")) }
-            windows { iconFile.set(file("icons/app-icon.ico")) }
-            macOS { iconFile.set(file("icons/app-icon.icns")) }
+            linux {
+                iconFile.set(file("src/commonMain/composeResources/drawable/app_icon.png"))
+                shortcut = true
+                menuGroup = "Development"
+            }
+            windows {
+                iconFile.set(file("icons/app-icon.ico"))
+                upgradeUuid = "89955b94-161a-4af3-847a-2d06b0b9cde8"
+                perUserInstall = true
+                installationPath = "Programs\\MyAISkills"
+                menu = true
+            }
+            macOS {
+                iconFile.set(file("icons/app-icon.icns"))
+                bundleID = "com.thekalpeshpawar.myaiskills"
+            }
         }
     }
 }

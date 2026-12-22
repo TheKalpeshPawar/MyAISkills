@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MyAISkills
+Comment=See the AI skills, agents, commands, plugins and hooks on your computer
+Exec=myaiskills
+Icon=myaiskills
+Categories=Development;
+StartupWMClass=com-thekalpeshpawar-myaiskills-MainKt
