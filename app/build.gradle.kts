@@ -38,6 +38,9 @@ compose.desktop {
         nativeDistributions {
             packageName = "MyAISkills"
             modules("java.instrument", "jdk.security.auth", "jdk.unsupported")
+            linux { iconFile.set(file("src/commonMain/composeResources/drawable/app_icon.png")) }
+            windows { iconFile.set(file("icons/app-icon.ico")) }
+            macOS { iconFile.set(file("icons/app-icon.icns")) }
         }
     }
 }

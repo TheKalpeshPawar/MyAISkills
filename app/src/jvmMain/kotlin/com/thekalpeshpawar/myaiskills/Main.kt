@@ -13,7 +13,9 @@ import com.thekalpeshpawar.myaiskills.core.handover.LibraryExporter
 import com.thekalpeshpawar.myaiskills.core.handover.SummaryImporter
 import com.thekalpeshpawar.myaiskills.core.sync.SyncRunner
 import com.thekalpeshpawar.myaiskills.resources.Res
+import com.thekalpeshpawar.myaiskills.resources.app_icon
 import com.thekalpeshpawar.myaiskills.resources.app_name
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.Koin
 import org.koin.core.context.startKoin
@@ -40,6 +42,7 @@ fun main() {
             onCloseRequest = ::exitApplication,
             state = rememberWindowState(size = DpSize(1280.dp, 860.dp)),
             title = stringResource(Res.string.app_name),
+            icon = painterResource(Res.drawable.app_icon),
             onPreviewKeyEvent = scaler::onKeyEvent,
         ) {
             App()

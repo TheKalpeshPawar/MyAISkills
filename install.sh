@@ -25,6 +25,17 @@ check_java() {
     [ -x "$java_bin/jpackage" ] || fail "This Java has no jpackage tool. Install a full JDK, not only a JRE."
 }
 
+check_not_running() {
+    if [ "$system" = Darwin ]; then
+        programs="$HOME/Applications/MyAISkills.app/Contents/MacOS/MyAISkills"
+    else
+        programs="$HOME/.local/lib/myaiskills/bin/MyAISkills|$HOME/.local/bin/myaiskills"
+    fi
+    if pgrep -u "$(id -u)" -f "^($programs)" >/dev/null 2>&1; then
+        fail "MyAISkills is open. Close it, then run this script again."
+    fi
+}
+
 find_source() {
     script_folder=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || script_folder=""
     if [ -f "$script_folder/install.sh" ] && [ -f "$script_folder/gradlew" ]; then
@@ -44,14 +55,16 @@ install_linux() {
     rm -rf "$target"
     cp -R "$built/MyAISkills" "$target"
     ln -sf "$target/bin/MyAISkills" "$HOME/.local/bin/myaiskills"
+    cp "$source_folder/app/src/commonMain/composeResources/drawable/app_icon.png" "$target/lib/app-icon.png"
     cat >"$HOME/.local/share/applications/myaiskills.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=MyAISkills
 Comment=See the AI skills, agents, commands, plugins and hooks on your computer
 Exec="$target/bin/MyAISkills"
-Icon=$target/lib/MyAISkills.png
+Icon=$target/lib/app-icon.png
 Categories=Development;
+StartupWMClass=com-thekalpeshpawar-myaiskills-MainKt
 DESKTOP
     echo "Installed. Open MyAISkills from your application menu, or run $HOME/.local/bin/myaiskills"
 }
@@ -70,10 +83,12 @@ main() {
         Linux | Darwin) ;;
         *) fail "This script supports Linux and macOS. Use install.ps1 on Windows." ;;
     esac
+    check_not_running
     check_java
     find_source
     (cd "$source_folder" && ./gradlew --console=plain :app:createDistributable </dev/null)
     built="$source_folder/app/build/compose/binaries/main/app"
+    check_not_running
     if [ "$system" = Darwin ]; then install_macos; else install_linux; fi
 }
 
