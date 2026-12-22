@@ -1,12 +1,11 @@
 #!/bin/sh
-# Packs an already built app for Fedora. Needs jpackage and rpmbuild.
+# Packs an already built app for Fedora. Needs rpmbuild.
 # Usage: packaging/linux/build-rpm.sh <app folder> <version> <target file>
 set -eu
-source_folder=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
+scripts=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+app=$(realpath "$1")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-"${JAVA_HOME:+$JAVA_HOME/bin/}jpackage" --type rpm --app-image "$1" --name MyAISkills --app-version "$2" \
-    --description 'See the AI skills, agents, commands, plugins and hooks on your computer' \
-    --vendor 'Kalpesh Pawar' --license-file "$source_folder/LICENSE" --linux-rpm-license-type MIT \
-    --linux-shortcut --linux-menu-group Development --dest "$work"
-mv "$work"/*.rpm "$3"
+rpmbuild -bb --target x86_64 --define "_topdir $work" --define "app_version $2" \
+    --define "app_folder $app" --define "scripts $scripts" "$scripts/myaiskills.spec"
+mv "$work"/RPMS/x86_64/*.rpm "$3"

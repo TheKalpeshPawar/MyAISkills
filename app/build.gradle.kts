@@ -42,14 +42,9 @@ compose.desktop {
             packageVersion = "1.0.0"
             description = "See the AI skills, agents, commands, plugins and hooks on your computer"
             vendor = "Kalpesh Pawar"
-            licenseFile.set(rootProject.file("LICENSE"))
-            targetFormats(TargetFormat.Deb, TargetFormat.Exe, TargetFormat.Dmg)
+            targetFormats(TargetFormat.Exe, TargetFormat.Dmg)
             modules("java.instrument", "jdk.security.auth", "jdk.unsupported")
-            linux {
-                iconFile.set(file("src/commonMain/composeResources/drawable/app_icon.png"))
-                shortcut = true
-                menuGroup = "Development"
-            }
+            linux { iconFile.set(file("src/commonMain/composeResources/drawable/app_icon.png")) }
             windows {
                 iconFile.set(file("icons/app-icon.ico"))
                 upgradeUuid = "89955b94-161a-4af3-847a-2d06b0b9cde8"

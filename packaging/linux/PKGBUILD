@@ -6,14 +6,9 @@ pkgdesc='See the AI skills, agents, commands, plugins and hooks on your computer
 arch=(x86_64)
 url='https://github.com/TheKalpeshPawar/MyAISkills'
 license=(MIT)
-depends=(alsa-lib fontconfig glibc hicolor-icon-theme libglvnd libx11 libxext libxi libxrender libxtst xdg-utils)
+depends=(alsa-lib fontconfig gcc-libs glibc hicolor-icon-theme libglvnd libx11 libxext libxi libxrender libxtst xdg-utils)
 options=(!strip !debug)
 
 package() {
-    install -d "$pkgdir/opt" "$pkgdir/usr/bin"
-    cp -R "$MYAISKILLS_APP" "$pkgdir/opt/myaiskills"
-    ln -s /opt/myaiskills/bin/MyAISkills "$pkgdir/usr/bin/myaiskills"
-    install -Dm644 "$MYAISKILLS_SOURCE/packaging/linux/myaiskills.desktop" -t "$pkgdir/usr/share/applications"
-    install -Dm644 "$MYAISKILLS_SOURCE/app/icons/app-icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/myaiskills.svg"
-    install -Dm644 "$MYAISKILLS_SOURCE/LICENSE" -t "$pkgdir/usr/share/licenses/myaiskills"
+    "$MYAISKILLS_SOURCE/packaging/linux/stage.sh" "$MYAISKILLS_APP" "$pkgdir"
 }
