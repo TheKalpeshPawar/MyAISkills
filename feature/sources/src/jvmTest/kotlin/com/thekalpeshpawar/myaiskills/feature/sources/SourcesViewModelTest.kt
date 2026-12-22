@@ -30,6 +30,7 @@ import com.thekalpeshpawar.myaiskills.core.scan.DirectoryError
 import com.thekalpeshpawar.myaiskills.core.scan.ItemReader
 import com.thekalpeshpawar.myaiskills.core.scan.PickedDirectory
 import com.thekalpeshpawar.myaiskills.core.scan.ReadResult
+import com.thekalpeshpawar.myaiskills.core.sync.LibraryObserver
 import com.thekalpeshpawar.myaiskills.core.sync.SyncRunner
 import com.thekalpeshpawar.myaiskills.core.sync.syncModule
 import com.thekalpeshpawar.myaiskills.core.ui.DisplayPaths
@@ -125,7 +126,7 @@ class SourcesViewModelTest {
         override suspend fun read(folder: DetectedFolder): ReadResult {
             reads.update { it + folder.source }
             gate.await()
-            return ReadResult(found.filter { it.source == folder.source })
+            return ReadResult(found.filter { it.source == folder.source && it.agent == folder.agent })
         }
     }
     private val koin = koinApplication {
@@ -213,7 +214,7 @@ class SourcesViewModelTest {
     }
 
     @Test
-    fun `a folder gets its own agents and can follow the general choice again`() = runTest(timeout = 10.seconds) {
+    fun `a folder gets its own agents and can select all again`() = runTest(timeout = 10.seconds) {
         detector.directory = Result.Success(listOf(claude, grok))
         val viewModel = viewModel()
         viewModel.onAction(SourcesAction.OnDirectoryPick("/home/sam/app"))
@@ -227,11 +228,73 @@ class SourcesViewModelTest {
             .containsExactly("Claude Code" to true, "Grok" to false)
         assertThat(viewModel.state.value.sources.first().hasOwnChoice).isFalse()
 
-        viewModel.onAction(SourcesAction.OnFollowClick(app))
+        viewModel.onAction(SourcesAction.OnSelectAllClick(app))
+        val all = viewModel.state.value.sources.last()
+        assertThat(all.agents.orEmpty().map { it.isSelected }).containsExactly(true, true)
+        assertThat(all.hasOwnChoice).isEqualTo(true)
+
+        viewModel.onAction(SourcesAction.OnAgentToggle(claude, isSelected = true))
+        viewModel.onAction(SourcesAction.OnSelectAllClick(app))
 
         val following = viewModel.state.value.sources.last()
         assertThat(following.hasOwnChoice).isFalse()
-        assertThat(following.agents.orEmpty().map { it.isSelected }).containsExactly(false, true)
+        assertThat(following.agents.orEmpty().map { it.isSelected }).containsExactly(true, true)
+    }
+
+    private fun item(id: String, agent: AgentId, source: SourceId) = Item(
+        ItemId(id), agent, source, id, null, id,
+        details = ItemDetails.Skill,
+        fingerprint = ContentFingerprint("SKILL.md", emptyMap()),
+    )
+
+    private suspend fun waitForLibrary(vararg ids: String) = withTimeout(10.seconds) {
+        koin.get<LibraryObserver>().library.first { library ->
+            library.groups.flatMap { it.items }.map { it.id.value }.toSet() == ids.toSet()
+        }
+    }
+
+    @Test
+    fun `the items of an agent leave and return with its selection`() = runBlocking {
+        detector.directory = Result.Success(listOf(claude, grok))
+        found = listOf(item("claude", claude, app), item("grok", grok, app), item("global", grok, SourceId.Global))
+        store.sources.value = listOf(Source(SourceId.Global), Source(app))
+        store.selection.value = AgentSelection(setOf(claude))
+        val viewModel = SourcesViewModel(store, store, detector, DisplayPaths("/home/sam"), runner).also { created += it }
+        runner.sync()
+        waitForLibrary("claude")
+
+        viewModel.onAction(SourcesAction.OnOwnAgentToggle(app, grok, isSelected = true))
+        waitForLibrary("claude", "grok")
+        viewModel.onAction(SourcesAction.OnOwnAgentToggle(app, claude, isSelected = false))
+        waitForLibrary("grok")
+        viewModel.onAction(SourcesAction.OnSelectAllClick(app))
+        waitForLibrary("claude", "grok")
+        viewModel.onAction(SourcesAction.OnAgentToggle(grok, isSelected = true))
+        waitForLibrary("claude", "grok", "global")
+        viewModel.onAction(SourcesAction.OnAgentToggle(grok, isSelected = false))
+        waitForLibrary("claude", "grok")
+        Unit
+    }
+
+    @Test
+    fun `quick changes are all kept and synced together after a running sync`() = runBlocking {
+        detector.directory = Result.Success(listOf(claude, grok))
+        found = listOf(item("claude", claude, app), item("grok", grok, app))
+        store.sources.value = listOf(Source(SourceId.Global), Source(app))
+        store.selection.value = AgentSelection(emptySet())
+        val viewModel = SourcesViewModel(store, store, detector, DisplayPaths("/home/sam"), runner).also { created += it }
+        store.selection.update { it.withChoice(SourceId.Global, setOf(grok)) }
+        gate = CompletableDeferred()
+        runner.sync(SourceId.Global)
+        withTimeout(10.seconds) { reads.first { it == listOf(SourceId.Global) } }
+
+        viewModel.onAction(SourcesAction.OnOwnAgentToggle(app, claude, isSelected = true))
+        viewModel.onAction(SourcesAction.OnOwnAgentToggle(app, grok, isSelected = true))
+        gate.complete(Unit)
+        waitForLibrary("claude", "grok")
+
+        withTimeout(10.seconds) { runner.state.first { !it.isRunning } }
+        assertThat(reads.value).containsExactly(SourceId.Global, app, app)
     }
 
     @Test

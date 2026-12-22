@@ -17,7 +17,6 @@ import com.thekalpeshpawar.myaiskills.core.designsystem.resources.ic_expand_more
 import com.thekalpeshpawar.myaiskills.core.designsystem.resources.ic_folder
 import com.thekalpeshpawar.myaiskills.core.designsystem.resources.ic_folder_off
 import com.thekalpeshpawar.myaiskills.core.designsystem.resources.ic_folder_open
-import com.thekalpeshpawar.myaiskills.core.designsystem.resources.ic_folder_special
 import com.thekalpeshpawar.myaiskills.core.designsystem.resources.ic_info
 import com.thekalpeshpawar.myaiskills.core.designsystem.resources.ic_layers
 import com.thekalpeshpawar.myaiskills.core.designsystem.resources.ic_lock
@@ -40,7 +39,6 @@ object AppIcons {
     val Folder: Painter @Composable get() = painterResource(Res.drawable.ic_folder)
     val FolderOpen: Painter @Composable get() = painterResource(Res.drawable.ic_folder_open)
     val FolderMissing: Painter @Composable get() = painterResource(Res.drawable.ic_folder_off)
-    val FolderCustom: Painter @Composable get() = painterResource(Res.drawable.ic_folder_special)
     val AddFolder: Painter @Composable get() = painterResource(Res.drawable.ic_create_new_folder)
     val Global: Painter @Composable get() = painterResource(Res.drawable.ic_public)
     val ExpandMore: Painter @Composable get() = painterResource(Res.drawable.ic_expand_more)

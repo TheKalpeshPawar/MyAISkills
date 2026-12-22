@@ -11,6 +11,8 @@ These rules are implemented and tested in `core/model`, in the package `com.thek
 ## Selection
 
 * Every source follows the global selection of agents until it gets its own choice.
+* "Select All" chooses every agent of a source. The source follows the global selection again when that already contains all of them.
+* A source that gets another agent is synced at once. The items of an agent that is switched off are hidden at once.
 * An empty choice switches a source off. This also works for the Global group.
 
 ## Overrides

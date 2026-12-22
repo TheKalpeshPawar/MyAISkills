@@ -16,17 +16,15 @@
     <string name="sources_remove_description">Remove %1$s</string>
     <string name="sources_undo">Undo</string>
     <string name="sources_global">Global</string>
-    <string name="sources_found">Found:</string>
     <string name="sources_found_none">No AI agent was found here.</string>
     <string name="sources_follows">Follows the choice for all folders</string>
-    <string name="sources_own_choice">Own choice</string>
     <string name="sources_missing">Not available</string>
     <string name="sources_removed">%1$s was removed.</string>
     <string name="sources_already_added">%1$s is already in the list.</string>
     <string name="sources_picker_failed">The folder picker could not be opened.</string>
     <string name="sources_active">Active:</string>
     <string name="sources_active_none">No agent is read here.</string>
-    <string name="sources_follow">Follow general choice</string>
-    <string name="sources_advanced">Advanced: Own agents</string>
-    <string name="sources_advanced_text">Choose the agents for this place only. Sync to read agents that you add.</string>
+    <string name="sources_select_all">Select All</string>
+    <string name="sources_select_agents">Select agents to sync</string>
+    <string name="sources_select_agents_text">This applies to this place only.</string>
 </resources>

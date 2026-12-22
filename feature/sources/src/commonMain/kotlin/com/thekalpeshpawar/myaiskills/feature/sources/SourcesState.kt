@@ -58,7 +58,7 @@ sealed interface SourcesAction {
     /** Switches an agent for one source, which then has its own choice. */
     data class OnOwnAgentToggle(val source: SourceId, val id: AgentId, val isSelected: Boolean) : SourcesAction
 
-    data class OnFollowClick(val source: SourceId) : SourcesAction
+    data class OnSelectAllClick(val source: SourceId) : SourcesAction
 
     data class OnDirectoryPick(val path: String) : SourcesAction
 

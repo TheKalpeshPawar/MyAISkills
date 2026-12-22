@@ -59,8 +59,6 @@ import com.thekalpeshpawar.myaiskills.feature.sources.resources.Res
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_active
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_active_none
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_add
-import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_advanced
-import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_advanced_text
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_agents_count
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_agents_none
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_agents_text
@@ -69,16 +67,16 @@ import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_folders_
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_folders_empty
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_folders_text
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_folders_title
-import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_follow
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_follows
-import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_found
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_found_none
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_global
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_missing
-import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_own_choice
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_remove
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_remove_description
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_removed
+import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_select_agents
+import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_select_agents_text
+import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_select_all
 import com.thekalpeshpawar.myaiskills.feature.sources.resources.sources_undo
 import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLauncher
 import io.github.vinceglb.filekit.path
@@ -224,7 +222,6 @@ private fun SourcePanel(source: SourceUi, onAction: (SourcesAction) -> Unit) {
                 painter = when {
                     id == SourceId.Global -> AppIcons.Global
                     source.problem != null -> AppIcons.FolderMissing
-                    source.hasOwnChoice -> AppIcons.FolderCustom
                     else -> AppIcons.Folder
                 },
                 contentDescription = null,
@@ -239,7 +236,6 @@ private fun SourcePanel(source: SourceUi, onAction: (SourcesAction) -> Unit) {
                 overflow = TextOverflow.MiddleEllipsis,
             )
             if (source.problem != null) AppLabel(stringResource(Res.string.sources_missing), tone = Tone.RED)
-            if (source.hasOwnChoice) AppLabel(stringResource(Res.string.sources_own_choice), tone = Tone.AMBER)
             if (id is SourceId.Directory) {
                 val description = stringResource(Res.string.sources_remove_description, name)
                 AppButton(
@@ -268,19 +264,19 @@ private fun SourceAgents(source: SourceUi, onAction: (SourcesAction) -> Unit) {
             BodyText(stringResource(Res.string.sources_found_none))
             return@Column
         }
-        FoundAgents(source, agents, onFollowClick = { onAction(SourcesAction.OnFollowClick(source.id)) })
+        ActiveAgents(source, agents, onSelectAllClick = { onAction(SourcesAction.OnSelectAllClick(source.id)) })
         HorizontalDivider(color = AppTheme.colors.divider)
-        AppExpander(stringResource(Res.string.sources_advanced), isOpen, onToggle = { isOpen = !isOpen })
+        AppExpander(stringResource(Res.string.sources_select_agents), isOpen, onToggle = { isOpen = !isOpen })
         if (isOpen) {
-            OwnAgents(agents) { id, isSelected -> onAction(SourcesAction.OnOwnAgentToggle(source.id, id, isSelected)) }
+            AgentChoices(agents) { id, isSelected -> onAction(SourcesAction.OnOwnAgentToggle(source.id, id, isSelected)) }
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FoundAgents(source: SourceUi, agents: List<AgentChoiceUi>, onFollowClick: () -> Unit) {
-    val shown = if (source.hasOwnChoice) agents.filter { it.isSelected } else agents
+private fun ActiveAgents(source: SourceUi, agents: List<AgentChoiceUi>, onSelectAllClick: () -> Unit) {
+    val active = agents.filter { it.isSelected }
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.small),
@@ -288,21 +284,15 @@ private fun FoundAgents(source: SourceUi, agents: List<AgentChoiceUi>, onFollowC
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(
-                when {
-                    !source.hasOwnChoice -> Res.string.sources_found
-                    shown.isEmpty() -> Res.string.sources_active_none
-                    else -> Res.string.sources_active
-                },
-            ),
+            text = stringResource(if (active.isEmpty()) Res.string.sources_active_none else Res.string.sources_active),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelMedium,
         )
-        shown.forEach { AppLabel(it.name, tone = Tone.BLUE) }
+        active.forEach { AppLabel(it.name, tone = Tone.BLUE) }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            if (source.hasOwnChoice) {
-                AppButton(stringResource(Res.string.sources_follow), onFollowClick, icon = AppIcons.Reset)
-            } else {
+            if (active.size < agents.size) {
+                AppButton(stringResource(Res.string.sources_select_all), onSelectAllClick, icon = AppIcons.Check)
+            } else if (!source.hasOwnChoice) {
                 Text(
                     text = stringResource(Res.string.sources_follows),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -315,13 +305,13 @@ private fun FoundAgents(source: SourceUi, agents: List<AgentChoiceUi>, onFollowC
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OwnAgents(agents: List<AgentChoiceUi>, onToggle: (AgentId, Boolean) -> Unit) {
+private fun AgentChoices(agents: List<AgentChoiceUi>, onToggle: (AgentId, Boolean) -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, AppTheme.colors.frame),
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BodyText(stringResource(Res.string.sources_advanced_text))
+            BodyText(stringResource(Res.string.sources_select_agents_text))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.large),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.small),

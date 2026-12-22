@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private typealias Detection = Result<List<DetectedFolder>, DirectoryError>
 
@@ -50,6 +52,7 @@ class SourcesViewModel(
 
     private val detections = MutableStateFlow<Map<SourceId, Detection>>(emptyMap())
     private val notice = MutableStateFlow<SourcesNotice?>(null)
+    private val selecting = Mutex()
     private var removed: Removed? = null
 
     val state: StateFlow<SourcesState> =
@@ -72,7 +75,7 @@ class SourcesViewModel(
             when (action) {
                 is SourcesAction.OnAgentToggle -> toggle(action.id, action.isSelected)
                 is SourcesAction.OnOwnAgentToggle -> toggleOwn(action.source, action.id, action.isSelected)
-                is SourcesAction.OnFollowClick -> setOwnChoice(action.source, null)
+                is SourcesAction.OnSelectAllClick -> selectAll(action.source)
                 is SourcesAction.OnDirectoryPick -> add(action.path)
                 is SourcesAction.OnRemoveClick -> remove(action.id)
                 SourcesAction.OnPickerFailure -> showError(UiText(Res.string.sources_picker_failed))
@@ -86,21 +89,36 @@ class SourcesViewModel(
         is SourceId.Directory -> detector.detect(id.path)
     }
 
-    private suspend fun toggle(agent: AgentId, isSelected: Boolean) {
-        val chosen = sources.selection.first().global
-        notice.value = null
-        sources.setGlobalChoice(if (isSelected) chosen + agent else chosen - agent).showFailure()
+    private suspend fun toggle(agent: AgentId, isSelected: Boolean) = changeSelection { selection ->
+        sources.setGlobalChoice(if (isSelected) selection.global + agent else selection.global - agent)
     }
 
-    private suspend fun toggleOwn(source: SourceId, agent: AgentId, isSelected: Boolean) {
-        val chosen = sources.selection.first().agentsFor(source)
-        setOwnChoice(source, if (isSelected) chosen + agent else chosen - agent)
+    private suspend fun toggleOwn(source: SourceId, agent: AgentId, isSelected: Boolean) = changeSelection { selection ->
+        val chosen = selection.agentsFor(source)
+        sources.setOwnChoice(source, if (isSelected) chosen + agent else chosen - agent)
     }
 
-    private suspend fun setOwnChoice(source: SourceId, agents: Set<AgentId>?) {
-        notice.value = null
-        sources.setOwnChoice(source, agents).showFailure()
+    /** Selects every agent of a source, which follows the choice for all sources again when that is enough. */
+    private suspend fun selectAll(source: SourceId) = changeSelection { selection ->
+        val found = detections.value[source].folders().map { it.agent }
+        val isFollowing = selection.global.containsAll(found)
+        sources.setOwnChoice(source, if (isFollowing) null else AgentCatalogue.entries.map { it.agent.id }.toSet())
     }
+
+    /** Saves a choice of agents and syncs the sources that got another agent. */
+    private suspend fun changeSelection(change: suspend (AgentSelection) -> EmptyResult<DataError.Local>) =
+        selecting.withLock {
+            notice.value = null
+            val before = sources.selection.first()
+            change(before)
+                .onSuccess {
+                    val after = sources.selection.first()
+                    val grown = sources.sources.first().map { it.id }
+                        .filterNot { before.agentsFor(it).containsAll(after.agentsFor(it)) }
+                    runner.syncWhenFree(grown.toSet())
+                }
+                .showFailure()
+        }
 
     private suspend fun add(path: String) {
         val picked = when (val result = detector.resolve(path)) {
@@ -115,7 +133,7 @@ class SourcesViewModel(
         }
         if (isKnown) return
         sources.addDirectory(picked.path, picked.repositoryRoot)
-            .onSuccess { runner.syncWhenFree(SourceId.Directory(picked.path)) }
+            .onSuccess { runner.syncWhenFree(setOf(SourceId.Directory(picked.path))) }
             .showFailure()
     }
 
@@ -143,7 +161,7 @@ class SourcesViewModel(
         sources.addDirectory(id.path, backup.source.repositoryRoot).showFailure()
         backup.ownChoice?.let { sources.setOwnChoice(id, it).showFailure() }
         items.replaceItems(id, backup.items).showFailure()
-        runner.syncWhenFree(id)
+        runner.syncWhenFree(setOf(id))
     }
 
     private fun EmptyResult<DataError.Local>.showFailure() {

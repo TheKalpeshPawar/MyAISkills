@@ -13,21 +13,21 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class SourcesScreenTest {
     @Test
-    fun `the advanced part opens and changes only its own place`() = runComposeUiTest {
+    fun `agents are selected for one place`() = runComposeUiTest {
         val source = loadedPreviewState.sources[2]
         val actions = mutableListOf<SourcesAction>()
         val state = SourcesState(isLoading = false, sources = listOf(source))
         setContent { AppTheme { SourcesScreen(state, actions::add, onAddClick = {}) } }
 
         onNodeWithText("Grok").assertDoesNotExist()
-        onNodeWithText("Advanced: Own agents").performClick()
+        onNodeWithText("Select agents to sync").performClick()
         onNodeWithText("Grok").performClick()
-        onNodeWithText("Follow general choice").performClick()
+        onNodeWithText("Select All").performClick()
 
         runOnIdle {
             assertThat(actions).containsExactly(
                 SourcesAction.OnOwnAgentToggle(source.id, AgentId("grok"), isSelected = true),
-                SourcesAction.OnFollowClick(source.id),
+                SourcesAction.OnSelectAllClick(source.id),
             )
         }
     }

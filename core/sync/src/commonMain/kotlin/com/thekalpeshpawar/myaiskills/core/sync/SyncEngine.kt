@@ -70,9 +70,14 @@ class SyncEngine internal constructor(
     val progress: StateFlow<ScanProgress?> = mutableProgress.asStateFlow()
 
     /** Scans one source, or all of them when [only] is null. Scans never run at the same time. */
-    suspend fun scan(only: SourceId? = null): List<SourceReport> = mutex.withLock {
+    suspend fun scan(only: SourceId? = null): List<SourceReport> = scanAll { only == null || it == only }
+
+    /** Scans several sources. */
+    suspend fun scan(only: Set<SourceId>): List<SourceReport> = scanAll { it in only }
+
+    private suspend fun scanAll(isChosen: (SourceId) -> Boolean): List<SourceReport> = mutex.withLock {
         try {
-            val chosen = sources.sources.first().map { it.id }.filter { only == null || it == only }
+            val chosen = sources.sources.first().map { it.id }.filter(isChosen)
             val selection = sources.selection.first()
             chosen.mapIndexed { index, source ->
                 mutableProgress.value = ScanProgress(source, finished = index, total = chosen.size)
