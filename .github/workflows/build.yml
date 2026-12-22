@@ -100,8 +100,18 @@ jobs:
               codesign --verify --deep "$RUNNER_TEMP/MyAISkills.app"
               packaging/check-start.sh "$RUNNER_TEMP/MyAISkills.app/Contents/MacOS/MyAISkills" ;;
             Windows)
-              powershell -Command "exit (Start-Process '$(cygpath -w "$package")' -ArgumentList '/quiet' -Wait -PassThru).ExitCode"
-              packaging/check-start.sh "$(cygpath "$LOCALAPPDATA")/Programs/MyAISkills/MyAISkills.exe" ;;
+              local_data=$(cygpath "$LOCALAPPDATA")
+              log="$RUNNER_TEMP\\install.log"
+              code=0
+              powershell -Command "exit (Start-Process '$(cygpath -w "$package")' -ArgumentList '/quiet','/l*v','$log' -Wait -PassThru).ExitCode" || code=$?
+              app=$(find "$local_data" "/c/Program Files" -maxdepth 5 -name MyAISkills.exe 2>/dev/null | head -1 || true)
+              echo "The installer ended with $code. The app is in: $app"
+              if [ "$code" != 0 ] || [ -z "$app" ]; then
+                iconv -f UTF-16LE -t UTF-8 "$(cygpath "$log")" | grep -iE 'error|return value 3|INSTALLDIR|Installation (success|completed|failed)|\.exe' | tail -60
+                exit 1
+              fi
+              test "$app" != "$local_data/MyAISkills/MyAISkills.exe"
+              packaging/check-start.sh "$app" ;;
           esac
 
       - name: Pack the app for the other Linux packages
