@@ -18,7 +18,7 @@ import com.thekalpeshpawar.myaiskills.core.database.open
 import com.thekalpeshpawar.myaiskills.core.handover.HandoverFiles
 import com.thekalpeshpawar.myaiskills.core.model.AppScale
 import com.thekalpeshpawar.myaiskills.core.model.DirectoryPath
-import com.thekalpeshpawar.myaiskills.core.model.PathStyle
+import com.thekalpeshpawar.myaiskills.core.model.pathStyleOf
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -141,7 +141,7 @@ class AppNavigationTest {
         waitFor(library)
         onNodeWithText("Sync All").assertDoesNotExist()
 
-        val folder = checkNotNull(DirectoryPath.parse(home.path, PathStyle.LINUX))
+        val folder = checkNotNull(DirectoryPath.parse(home.path, pathStyleOf()))
         runBlocking { getKoin().get<SourceLocalDataSource>().addDirectory(folder, repositoryRoot = null) }
 
         waitFor("Sync All")

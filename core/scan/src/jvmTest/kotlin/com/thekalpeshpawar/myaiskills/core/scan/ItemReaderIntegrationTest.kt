@@ -12,7 +12,7 @@ import com.thekalpeshpawar.myaiskills.core.model.DetectedFolder
 import com.thekalpeshpawar.myaiskills.core.model.DirectoryPath
 import com.thekalpeshpawar.myaiskills.core.model.Item
 import com.thekalpeshpawar.myaiskills.core.model.ItemType
-import com.thekalpeshpawar.myaiskills.core.model.PathStyle
+import com.thekalpeshpawar.myaiskills.core.model.pathStyleOf
 import com.thekalpeshpawar.myaiskills.core.model.SourceId
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -46,8 +46,8 @@ class ItemReaderIntegrationTest {
         app.resolve(path).createParentDirectories().apply { writeText(text) }
 
     private suspend fun read(agent: String, folder: String, isGlobal: Boolean = false): ReadResult {
-        val path = checkNotNull(DirectoryPath.parse(app.resolve(folder).pathString, PathStyle.LINUX))
-        val parent = checkNotNull(DirectoryPath.parse(app.pathString, PathStyle.LINUX))
+        val path = checkNotNull(DirectoryPath.parse(app.resolve(folder).pathString, pathStyleOf()))
+        val parent = checkNotNull(DirectoryPath.parse(app.pathString, pathStyleOf()))
         val source = if (isGlobal) SourceId.Global else SourceId.Directory(parent)
         return reader.read(DetectedFolder(AgentId(agent), source, path))
     }
@@ -64,7 +64,7 @@ class ItemReaderIntegrationTest {
 
         assertThat(skill.name).isEqualTo("code-review")
         assertThat(skill.description).isEqualTo("Reviews code.")
-        assertThat(skill.path).isEqualTo("$app/.claude/skills/review")
+        assertThat(skill.path).isEqualTo(app.resolve(".claude/skills/review").pathString)
         assertThat(skill.fingerprint.mainFile).isEqualTo("SKILL.md")
         assertThat(skill.fingerprint.files.keys.toList()).containsExactly("SKILL.md", "scripts/run.sh")
         assertThat(skill.originalPath).isNull()
@@ -145,7 +145,7 @@ class ItemReaderIntegrationTest {
         app.resolve(".claude").createSymbolicLinkPointingTo(app.resolve("shared"))
 
         assertThat(read("claude", ".claude").items.single().originalPath)
-            .isEqualTo("$app/shared/skills/review")
+            .isEqualTo(app.resolve("shared/skills/review").pathString)
     }
 
     @Test
@@ -153,15 +153,19 @@ class ItemReaderIntegrationTest {
         file(".claude/skills/good/SKILL.md")
         app.resolve(".claude/skills/gone").createSymbolicLinkPointingTo(app.resolve("missing"))
         val locked = file(".claude/commands/locked.md")
-        locked.toFile().setReadable(false)
+        val isLocked = locked.toFile().setReadable(false)
 
         val result = read("claude", ".claude")
         locked.toFile().setReadable(true)
 
-        assertThat(result.items.map { it.path }).containsExactly("$app/.claude/skills/good")
-        assertThat(result.problems).containsExactly(
-            ReadProblem("$app/.claude/skills/gone", ReadFailure.BROKEN_LINK),
-            ReadProblem(locked.pathString, ReadFailure.NO_PERMISSION),
+        assertThat(result.items.map { it.path }).isEqualTo(
+            listOfNotNull(app.resolve(".claude/skills/good").pathString, locked.pathString.takeUnless { isLocked }),
+        )
+        assertThat(result.problems).isEqualTo(
+            listOfNotNull(
+                ReadProblem(app.resolve(".claude/skills/gone").pathString, ReadFailure.BROKEN_LINK),
+                ReadProblem(locked.pathString, ReadFailure.NO_PERMISSION).takeIf { isLocked },
+            ),
         )
     }
 

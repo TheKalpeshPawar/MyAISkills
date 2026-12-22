@@ -9,6 +9,7 @@ import com.thekalpeshpawar.myaiskills.core.common.Result
 import com.thekalpeshpawar.myaiskills.core.model.DetectedFolder
 import com.thekalpeshpawar.myaiskills.core.model.DirectoryPath
 import com.thekalpeshpawar.myaiskills.core.model.PathStyle
+import com.thekalpeshpawar.myaiskills.core.model.pathStyleOf
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
@@ -33,7 +34,7 @@ class AgentDetectorIntegrationTest {
     fun tearDown() = root.deleteRecursively()
 
     private fun detector(
-        style: PathStyle = PathStyle.LINUX,
+        style: PathStyle = pathStyleOf(),
         variables: Map<String, String> = emptyMap(),
     ): AgentDetector =
         FileSystemAgentDetector(AgentCatalogue.entries, style, home.pathString, variables::get, Dispatchers.IO)
@@ -42,7 +43,7 @@ class AgentDetectorIntegrationTest {
 
     private fun file(path: Path): Path = path.createParentDirectories().apply { writeText("{}") }
 
-    private fun Path.toDirectory(style: PathStyle = PathStyle.LINUX): DirectoryPath =
+    private fun Path.toDirectory(style: PathStyle = pathStyleOf()): DirectoryPath =
         checkNotNull(DirectoryPath.parse(pathString, style))
 
     private fun List<DetectedFolder>.summary() = map { it.agent.value to it.path.value }
@@ -51,16 +52,16 @@ class AgentDetectorIntegrationTest {
         (detector().detect(directory.toDirectory()) as Result.Success).data.summary()
 
     @Test
-    fun `global folders are found on Linux and macOS`() = runTest {
+    fun `global folders are found on every system`() = runTest {
         folder(home.resolve(".claude/skills"))
         folder(home.resolve(".config/opencode/commands"))
         folder(home.resolve(".copilot/agents"))
 
-        listOf(PathStyle.LINUX, PathStyle.MACOS).forEach { style ->
+        PathStyle.entries.filter { (it == PathStyle.WINDOWS) == (pathStyleOf() == PathStyle.WINDOWS) }.forEach { style ->
             assertThat(detector(style).detectGlobal().summary(), name = style.name).containsExactly(
-                "claude" to "$home/.claude",
-                "opencode" to "$home/.config/opencode",
-                "copilot" to "$home/.copilot",
+                "claude" to home.resolve(".claude").pathString,
+                "opencode" to home.resolve(".config/opencode").pathString,
+                "copilot" to home.resolve(".copilot").pathString,
             )
         }
     }
@@ -70,7 +71,7 @@ class AgentDetectorIntegrationTest {
         file(app.resolve(".claude/settings.json"))
         folder(app.resolve("packages/ui/.claude/skills"))
 
-        assertThat(detect(app)).containsExactly("claude" to "$app/.claude")
+        assertThat(detect(app)).containsExactly("claude" to app.resolve(".claude").pathString)
     }
 
     @Test
@@ -86,7 +87,7 @@ class AgentDetectorIntegrationTest {
     fun `a repository with Copilot items is found through its GitHub folder`() = runTest {
         folder(app.resolve(".github/agents"))
 
-        assertThat(detect(app)).containsExactly("copilot" to "$app/.github")
+        assertThat(detect(app)).containsExactly("copilot" to app.resolve(".github").pathString)
     }
 
     @Test
@@ -94,7 +95,7 @@ class AgentDetectorIntegrationTest {
         folder(home.resolve(".claude/skills"))
         folder(home.resolve(".opencode/skills"))
 
-        assertThat(detect(home)).containsExactly("opencode" to "$home/.opencode")
+        assertThat(detect(home)).containsExactly("opencode" to home.resolve(".opencode").pathString)
     }
 
     @Test
@@ -105,7 +106,7 @@ class AgentDetectorIntegrationTest {
         assertThat(detector(variables = mapOf("CODEX_HOME" to moved.pathString)).detectGlobal().summary())
             .containsExactly("codex" to moved.pathString)
         assertThat(detector(variables = mapOf("CODEX_HOME" to "moved")).detectGlobal().summary())
-            .containsExactly("codex" to "$home/.codex")
+            .containsExactly("codex" to home.resolve(".codex").pathString)
     }
 
     @Test
@@ -114,19 +115,19 @@ class AgentDetectorIntegrationTest {
         app.resolve(".claude").createSymbolicLinkPointingTo(shared)
         app.resolve(".grok").createSymbolicLinkPointingTo(root.resolve("gone"))
 
-        assertThat(detect(app)).containsExactly("claude" to "$app/.claude")
+        assertThat(detect(app)).containsExactly("claude" to app.resolve(".claude").pathString)
     }
 
     @Test
     fun `a directory that cannot be used is explained`() = runTest {
         val file = file(root.resolve("notes.txt"))
         val locked = folder(root.resolve("locked"))
-        locked.toFile().setReadable(false)
+        val isLocked = locked.toFile().setReadable(false)
 
-        mapOf(
+        listOfNotNull(
             root.resolve("gone") to DirectoryError.NOT_FOUND,
             file to DirectoryError.NOT_A_DIRECTORY,
-            locked to DirectoryError.NO_PERMISSION,
+            (locked to DirectoryError.NO_PERMISSION).takeIf { isLocked },
         ).forEach { (path, error) ->
             assertThat(detector().detect(path.toDirectory()), name = path.pathString).isEqualTo(Result.Error(error))
             assertThat(detector().resolve(path.pathString), name = path.pathString).isEqualTo(Result.Error(error))

@@ -19,7 +19,7 @@ import com.thekalpeshpawar.myaiskills.core.data.SummaryLocalDataSource
 import com.thekalpeshpawar.myaiskills.core.database.AppDatabase
 import com.thekalpeshpawar.myaiskills.core.database.open
 import com.thekalpeshpawar.myaiskills.core.model.DirectoryPath
-import com.thekalpeshpawar.myaiskills.core.model.PathStyle
+import com.thekalpeshpawar.myaiskills.core.model.pathStyleOf
 import com.thekalpeshpawar.myaiskills.core.model.Summary
 import com.thekalpeshpawar.myaiskills.core.sync.SyncEngine
 import java.io.File
@@ -120,7 +120,7 @@ class ScreenshotTest {
     private suspend fun fillLibrary() {
         val sources = getKoin().get<SourceLocalDataSource>()
         listOf("weather-app", "web-shop").forEach { name ->
-            val path = checkNotNull(DirectoryPath.parse(File(home, "projects/$name").path, PathStyle.LINUX))
+            val path = checkNotNull(DirectoryPath.parse(File(home, "projects/$name").path, pathStyleOf()))
             sources.addDirectory(path, repositoryRoot = null)
         }
         getKoin().get<SyncEngine>().scan()

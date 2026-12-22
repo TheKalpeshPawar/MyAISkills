@@ -15,7 +15,7 @@ import com.thekalpeshpawar.myaiskills.core.database.AppDatabase
 import com.thekalpeshpawar.myaiskills.core.database.databaseModule
 import com.thekalpeshpawar.myaiskills.core.database.open
 import com.thekalpeshpawar.myaiskills.core.model.AgentId
-import com.thekalpeshpawar.myaiskills.core.model.PathStyle
+import com.thekalpeshpawar.myaiskills.core.model.pathStyleOf
 import com.thekalpeshpawar.myaiskills.core.model.SourceId
 import com.thekalpeshpawar.myaiskills.core.model.Summary
 import com.thekalpeshpawar.myaiskills.core.scan.AgentDetector
@@ -52,7 +52,7 @@ class LibraryExporterIntegrationTest {
             syncModule,
             handoverModule,
             module {
-                single { PathStyle.LINUX }
+                single { pathStyleOf() }
                 single { files }
                 single { Room.inMemoryDatabaseBuilder<AppDatabase>().open(Dispatchers.IO) }
             },
@@ -113,6 +113,23 @@ class LibraryExporterIntegrationTest {
         runner.sync(source)
         waitUntil { statuses().size == 2 }
         assertThat(files.folder.list().orEmpty().toList()).containsExactly("library.json")
+        assertThat(exporter.problem.value).isNull()
+    }
+
+    @Test
+    fun `a file that another program reads is replaced once it is closed`() = runBlocking {
+        skill("one", "1")
+        val source = addApp()
+        exporter.start()
+        waitUntil { files.library.exists() }
+
+        files.library.inputStream().use {
+            runner.sync(source)
+            withTimeout(10.seconds) { runner.state.first { it.latest.isNotEmpty() && !it.isRunning } }
+            delay(300)
+        }
+
+        waitUntil { statuses().size == 1 }
         assertThat(exporter.problem.value).isNull()
     }
 

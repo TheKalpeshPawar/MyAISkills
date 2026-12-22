@@ -12,7 +12,7 @@ import com.thekalpeshpawar.myaiskills.core.database.AppDatabase
 import com.thekalpeshpawar.myaiskills.core.database.databaseModule
 import com.thekalpeshpawar.myaiskills.core.database.open
 import com.thekalpeshpawar.myaiskills.core.model.AgentId
-import com.thekalpeshpawar.myaiskills.core.model.PathStyle
+import com.thekalpeshpawar.myaiskills.core.model.pathStyleOf
 import com.thekalpeshpawar.myaiskills.core.model.SourceId
 import com.thekalpeshpawar.myaiskills.core.scan.AgentDetector
 import com.thekalpeshpawar.myaiskills.core.scan.scanModule
@@ -48,7 +48,7 @@ class SummaryImporterIntegrationTest {
             syncModule,
             handoverModule,
             module {
-                single { PathStyle.LINUX }
+                single { pathStyleOf() }
                 single { files }
                 single { Room.inMemoryDatabaseBuilder<AppDatabase>().open(Dispatchers.IO) }
             },

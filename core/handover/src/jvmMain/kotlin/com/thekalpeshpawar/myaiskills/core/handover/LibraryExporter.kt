@@ -15,13 +15,18 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+
+private const val MOVE_RETRIES = 5
+private val MOVE_RETRY_DELAY = 200.milliseconds
 
 /**
  * Keeps `library.json` equal to the saved library.
@@ -64,20 +69,36 @@ class LibraryExporter internal constructor(
 }
 
 /** Replaces a file in one step, so that nobody reads half of it. Returns why it failed, or null. */
-private fun File.replaceWith(text: String): DataError.Local? {
+private suspend fun File.replaceWith(text: String): DataError.Local? {
     val draft = File(parentFile, "$name.tmp")
     return try {
         Files.createDirectories(parentFile.toPath())
         draft.writeText(text)
-        try {
-            Files.move(draft.toPath(), toPath(), ATOMIC_MOVE)
-        } catch (_: AtomicMoveNotSupportedException) {
-            Files.move(draft.toPath(), toPath(), REPLACE_EXISTING)
-        }
+        draft.moveTo(this)
         null
     } catch (_: AccessDeniedException) {
         DataError.Local.NO_PERMISSION
     } catch (_: IOException) {
         if (parentFile.exists() && parentFile.usableSpace == 0L) DataError.Local.DISK_FULL else DataError.Local.UNKNOWN
+    }
+}
+
+/** Moves this file over [target]. It tries again for a moment while another program has the target open. */
+private suspend fun File.moveTo(target: File) {
+    repeat(MOVE_RETRIES) {
+        try {
+            return moveOnceTo(target)
+        } catch (_: AccessDeniedException) {
+            delay(MOVE_RETRY_DELAY)
+        }
+    }
+    moveOnceTo(target)
+}
+
+private fun File.moveOnceTo(target: File) {
+    try {
+        Files.move(toPath(), target.toPath(), ATOMIC_MOVE)
+    } catch (_: AtomicMoveNotSupportedException) {
+        Files.move(toPath(), target.toPath(), REPLACE_EXISTING)
     }
 }

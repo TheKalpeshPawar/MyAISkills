@@ -46,7 +46,7 @@ class LibraryEntriesTest {
 
         val new = skill.toLibraryEntry(lastSummary = null)
         assertThat(new.status).isEqualTo(SummaryStatus.NEW)
-        assertThat(new.read).containsExactly("/home/sam/.claude/skills/review/SKILL.md")
+        assertThat(new.read).containsExactly(File("/home/sam/.claude/skills/review/SKILL.md").path)
         assertThat(new.summary).isNull()
         assertThat(new.agent).isEqualTo("Claude Code")
         assertThat(new.source).isEqualTo("global")
@@ -64,7 +64,7 @@ class LibraryEntriesTest {
         val entry = item("/s/review", now).toLibraryEntry(summary(written))
 
         assertThat(entry.status).isEqualTo(SummaryStatus.CHANGED)
-        assertThat(entry.read).containsExactly("/s/review/docs/new.md", "/s/review/run.sh")
+        assertThat(entry.read).containsExactly(File("/s/review/docs/new.md").path, File("/s/review/run.sh").path)
         assertThat(entry.removed).containsExactly("old.sh")
         assertThat(entry.summary).isEqualTo("Reviews code.")
     }
@@ -73,7 +73,7 @@ class LibraryEntriesTest {
     fun `an item that only lost files names its main file`() {
         val now = fingerprint("SKILL.md", "SKILL.md" to "1", "run.sh" to "2")
 
-        assertThat(item("/s/review", now).toLibraryEntry(summary(written)).read).containsExactly("/s/review/SKILL.md")
+        assertThat(item("/s/review", now).toLibraryEntry(summary(written)).read).containsExactly(File("/s/review/SKILL.md").path)
     }
 
     @Test

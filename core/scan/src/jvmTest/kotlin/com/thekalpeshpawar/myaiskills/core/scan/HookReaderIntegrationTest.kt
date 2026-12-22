@@ -12,7 +12,7 @@ import com.thekalpeshpawar.myaiskills.core.model.AgentId
 import com.thekalpeshpawar.myaiskills.core.model.DetectedFolder
 import com.thekalpeshpawar.myaiskills.core.model.DirectoryPath
 import com.thekalpeshpawar.myaiskills.core.model.ItemDetails
-import com.thekalpeshpawar.myaiskills.core.model.PathStyle
+import com.thekalpeshpawar.myaiskills.core.model.pathStyleOf
 import com.thekalpeshpawar.myaiskills.core.model.SourceId
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -36,7 +36,7 @@ class HookReaderIntegrationTest {
     private fun file(parent: File, path: String, text: String): File =
         File(parent, path).apply { parentFile.mkdirs() }.apply { writeText(text) }
 
-    private fun path(file: File) = checkNotNull(DirectoryPath.parse(file.path, PathStyle.LINUX))
+    private fun path(file: File) = checkNotNull(DirectoryPath.parse(file.path, pathStyleOf()))
 
     private suspend fun readProject(agent: String, folder: String) =
         reader.read(DetectedFolder(AgentId(agent), SourceId.Directory(path(app)), path(File(app, folder))))

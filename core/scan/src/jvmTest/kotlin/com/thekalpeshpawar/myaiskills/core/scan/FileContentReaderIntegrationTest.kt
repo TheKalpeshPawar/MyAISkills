@@ -53,12 +53,15 @@ class FileContentReaderIntegrationTest {
     @Test
     fun `files that cannot be shown are explained`() = runTest {
         file("skill/raw.bin", "a\u0000b")
-        val locked = file("skill/locked.md", "x").apply { setReadable(false) }
+        val locked = file("skill/locked.md", "x")
+        val isLocked = locked.setReadable(false)
 
         assertThat(reader.read(item("skill"), "raw.bin")).isEqualTo(Result.Error(ReadFailure.UNREADABLE))
         assertThat(reader.read(item("skill"), "gone.md")).isEqualTo(Result.Error(ReadFailure.BROKEN_LINK))
         assertThat(reader.read(item("gone"), "SKILL.md")).isEqualTo(Result.Error(ReadFailure.BROKEN_LINK))
-        assertThat(reader.read(item("skill"), "locked.md")).isEqualTo(Result.Error(ReadFailure.NO_PERMISSION))
+        if (isLocked) {
+            assertThat(reader.read(item("skill"), "locked.md")).isEqualTo(Result.Error(ReadFailure.NO_PERMISSION))
+        }
         locked.setReadable(true)
     }
 

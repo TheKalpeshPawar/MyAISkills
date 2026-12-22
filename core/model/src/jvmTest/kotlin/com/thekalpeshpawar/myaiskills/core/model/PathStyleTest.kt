@@ -1,8 +1,7 @@
-package com.thekalpeshpawar.myaiskills
+package com.thekalpeshpawar.myaiskills.core.model
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import com.thekalpeshpawar.myaiskills.core.model.PathStyle
 import kotlin.test.Test
 
 class PathStyleTest {

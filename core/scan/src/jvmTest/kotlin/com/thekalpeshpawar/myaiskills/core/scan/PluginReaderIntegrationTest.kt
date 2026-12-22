@@ -9,7 +9,7 @@ import com.thekalpeshpawar.myaiskills.core.model.AgentId
 import com.thekalpeshpawar.myaiskills.core.model.DetectedFolder
 import com.thekalpeshpawar.myaiskills.core.model.DirectoryPath
 import com.thekalpeshpawar.myaiskills.core.model.ItemDetails
-import com.thekalpeshpawar.myaiskills.core.model.PathStyle
+import com.thekalpeshpawar.myaiskills.core.model.pathStyleOf
 import com.thekalpeshpawar.myaiskills.core.model.SourceId
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -31,14 +31,14 @@ class PluginReaderIntegrationTest {
         File(home, path).apply { parentFile.mkdirs() }.apply { writeText(text) }
 
     private suspend fun readGlobal(agent: String, folder: String): ReadResult {
-        val path = checkNotNull(DirectoryPath.parse(File(home, folder).path, PathStyle.LINUX))
+        val path = checkNotNull(DirectoryPath.parse(File(home, folder).path, pathStyleOf()))
         return reader.read(DetectedFolder(AgentId(agent), SourceId.Global, path))
     }
 
     private fun registry(vararg installs: Pair<String, String>) = file(
         ".claude/plugins/installed_plugins.json",
         installs.joinToString(",", """{"version": 2, "plugins": {""", "}}") { (key, path) ->
-            """"$key": [{"scope": "user", "installPath": "$path", "version": "1.2.0"}]"""
+            """"$key": [{"scope": "user", "installPath": "${path.replace('\\', '/')}", "version": "1.2.0"}]"""
         },
     )
 
@@ -86,7 +86,7 @@ class PluginReaderIntegrationTest {
     fun `a missing plugin and a broken registry are reported`() = runTest {
         registry("gone@market" to "$home/gone")
         assertThat(readGlobal("claude", ".claude"))
-            .isEqualTo(ReadResult(problems = listOf(ReadProblem("$home/gone", ReadFailure.BROKEN_LINK))))
+            .isEqualTo(ReadResult(problems = listOf(ReadProblem(File(home, "gone").path, ReadFailure.BROKEN_LINK))))
 
         val broken = file(".claude/plugins/installed_plugins.json", "{")
         assertThat(readGlobal("claude", ".claude"))
@@ -98,7 +98,7 @@ class PluginReaderIntegrationTest {
         file("cache/shared/plugin.json", """{"name": "shared"}""")
         file(
             ".claude/plugins/installed_plugins.json",
-            """{"plugins": {"shared@m": [{"installPath": "$home/cache/shared"}, {"installPath": "$home/cache/shared"}]}}""",
+            """{"plugins": {"shared@m": [{"installPath": "${home.invariantSeparatorsPath}/cache/shared"}, {"installPath": "${home.invariantSeparatorsPath}/cache/shared"}]}}""",
         )
 
         assertThat(readGlobal("claude", ".claude").items.map { it.name }).containsExactly("shared")
