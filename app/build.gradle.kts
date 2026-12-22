@@ -49,7 +49,7 @@ compose.desktop {
                 iconFile.set(file("icons/app-icon.ico"))
                 upgradeUuid = "89955b94-161a-4af3-847a-2d06b0b9cde8"
                 perUserInstall = true
-                installationPath = "Programs\\MyAISkills"
+                installationPath = "Programs/MyAISkills"
                 menu = true
             }
             macOS {
