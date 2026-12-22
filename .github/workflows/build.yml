@@ -110,7 +110,7 @@ jobs:
                 iconv -f UTF-16LE -t UTF-8 "$(cygpath "$log")" | grep -iE 'error|return value 3|INSTALLDIR|Installation (success|completed|failed)|\.exe' | tail -60
                 exit 1
               fi
-              test "$app" != "$local_data/MyAISkills/MyAISkills.exe"
+              test "$app" = "$local_data/Programs/MyAISkills/MyAISkills.exe"
               packaging/check-start.sh "$app" ;;
           esac
 
@@ -144,6 +144,7 @@ jobs:
           - name: fedora-x64
             container: fedora:latest
             type: rpm
+            file: fedora-x64.rpm
             script: build-rpm.sh
             prepare: dnf install -y rpm-build xorg-x11-server-Xvfb xorg-x11-xauth procps-ng tar gzip
             install: dnf install -y
@@ -151,13 +152,15 @@ jobs:
           - name: arch-x64
             container: archlinux:latest
             type: pkg.tar.zst
+            file: arch-x64.pkg.tar.zst
             script: build-arch.sh
             prepare: pacman -Syu --noconfirm base-devel xorg-server-xvfb xorg-xauth
             install: pacman -U --noconfirm
             program: /usr/bin/myaiskills
-          - name: linux-x64
+          - name: appimage-x64
             container: ""
             type: AppImage
+            file: linux-x64.AppImage
             script: build-appimage.sh
             prepare: "true"
             install: ls -l
@@ -176,7 +179,7 @@ jobs:
           tar -xzf app.tar.gz
           mkdir packages
           version=$(sed -n 's/^ *packageVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)
-          package="$PWD/packages/MyAISkills-$version-${{ matrix.name }}.${{ matrix.type }}"
+          package="$PWD/packages/MyAISkills-$version-${{ matrix.file }}"
           if [ "${{ matrix.type }}" = pkg.tar.zst ]; then
             useradd -m builder
             chown -R builder .
