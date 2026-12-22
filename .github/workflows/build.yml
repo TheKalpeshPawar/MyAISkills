@@ -64,6 +64,10 @@ jobs:
           fi
           ls -l packages
 
+      - name: Show the log of the packaging tool
+        if: failure()
+        run: cat app/build/compose/logs/*/*.txt || true
+
       - name: Install with the script and start
         if: runner.os != 'Windows'
         run: |
