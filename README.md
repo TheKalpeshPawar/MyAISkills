@@ -23,7 +23,30 @@ It knows Claude Code, OpenCode, Codex, Gemini CLI, GitHub Copilot, Cursor, Grok,
 
 ## Install
 
-There are no finished installers yet. A script builds the app from source and installs it for your user only. You need Git and a full JDK, version 17 or newer.
+Download the file for your system from the [latest release](https://github.com/TheKalpeshPawar/MyAISkills/releases/latest). You do not need Java for these files.
+
+| System | File | How to install |
+|---|---|---|
+| Ubuntu | `ubuntu-x64.deb` | `sudo apt install ./MyAISkills-*.deb` |
+| Fedora | `fedora-x64.rpm` | `sudo dnf install ./MyAISkills-*.rpm` |
+| Arch Linux | `arch-x64.pkg.tar.zst` | `sudo pacman -U MyAISkills-*.pkg.tar.zst` |
+| Other Linux systems | `linux-x64.AppImage` | Make the file executable and open it |
+| Windows | `windows-x64.exe` | Open the file |
+| macOS with an Apple chip | `macos-arm64.dmg` | Open the file and drag the app to Applications |
+| macOS with an Intel chip | `macos-x64.dmg` | Open the file and drag the app to Applications |
+
+The files are not signed, so Windows and macOS warn you at the first start:
+
+* **Windows:** choose "More info", then "Run anyway".
+* **macOS:** try to open the app once, then choose "Open Anyway" in System Settings under Privacy & Security.
+
+To update the app, install the file of the newer release.
+
+> Every version is built, installed and started automatically on Linux, Windows and macOS. Only the Linux version has been used by a person so far.
+
+### Build from source
+
+A script builds the app and installs it for your user only. You need Git and a full JDK, version 17 or newer.
 
 Linux and macOS:
 
@@ -41,15 +64,15 @@ You can also clone the repository and run `./install.sh` or `powershell -Executi
 
 The first build downloads its tools and libraries, so it takes longer than later ones. Run the same command again to update the app.
 
-> The app was tested on Linux only. The macOS and Windows versions are built from the same code, but nobody has tried them yet.
-
-| System | Installed to |
+| System | The script installs to |
 |---|---|
 | Linux | `~/.local/lib/myaiskills`, with a menu entry and the command `~/.local/bin/myaiskills` |
 | macOS | `~/Applications/MyAISkills.app` |
 | Windows | `%LOCALAPPDATA%\Programs\MyAISkills`, with a Start menu entry |
 
-To remove the app, delete the installed files. Its saved data is in `~/.local/share/MyAISkills` on Linux, `~/Library/Application Support/MyAISkills` on macOS and `%LOCALAPPDATA%\MyAISkills` on Windows.
+### Remove the app
+
+Uninstall the package in the usual way of your system. If you used the script, delete the installed files instead. The app's saved data is in `~/.local/share/MyAISkills` on Linux, `~/Library/Application Support/MyAISkills` on macOS and `%LOCALAPPDATA%\MyAISkills` on Windows.
 
 ## Use
 
