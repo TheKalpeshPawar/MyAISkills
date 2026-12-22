@@ -24,6 +24,7 @@ import com.thekalpeshpawar.myaiskills.core.sync.LibraryObserver
 import com.thekalpeshpawar.myaiskills.core.sync.SyncRunner
 import com.thekalpeshpawar.myaiskills.core.sync.syncModule
 import java.io.File
+import java.io.IOException
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -82,10 +83,12 @@ class LibraryExporterIntegrationTest {
 
     private suspend fun waitUntil(isDone: () -> Boolean) = withTimeout(10.seconds) { while (!isDone()) delay(10) }
 
-    private fun statuses(): Map<String, SummaryStatus> =
-        if (!files.library.exists()) emptyMap() else {
-            Json.decodeFromString<LibraryFile>(files.library.readText()).items.associate { it.name to it.status }
-        }
+    /** Returns the status of each item, or nothing while the file is missing or being replaced. */
+    private fun statuses(): Map<String, SummaryStatus> = try {
+        Json.decodeFromString<LibraryFile>(files.library.readText()).items.associate { it.name to it.status }
+    } catch (_: IOException) {
+        emptyMap()
+    }
 
     @Test
     fun `the file follows scans and summaries and returns after it was deleted`() = runBlocking {

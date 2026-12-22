@@ -125,7 +125,7 @@ class AppNavigationTest {
         setContent { App() }
         waitFor("1 item has no current AI summary. Call /myaiskills-summarize in your AI agent, then sync again.")
 
-        waitUntil(timeoutMillis = 5_000) { "\"new\"" in files.library.takeIf { it.exists() }?.readText().orEmpty() }
+        waitUntil(timeoutMillis = 5_000) { "\"new\"" in runCatching { files.library.readText() }.getOrDefault("") }
         val content = files.library.readText().substringAfter("\"content\": \"").substringBefore('"')
         files.summaries.writeText(
             """{"version":1,"summaries":[{"content":"$content","summary":"Helps to brew tea.","agent":"Claude Code"}]}""",
