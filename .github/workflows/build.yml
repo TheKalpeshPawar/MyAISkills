@@ -114,7 +114,7 @@ jobs:
                 iconv -f UTF-16LE -t UTF-8 "$(cygpath "$log")" | grep -iE 'error|return value 3|INSTALLDIR|Installation (success|completed|failed)|\.exe' | tail -60
                 exit 1
               fi
-              test "$app" = "$local_data/Programs/MyAISkills/MyAISkills.exe"
+              test "$app" = "$local_data/MyAISkillsApp/MyAISkills.exe"
               packaging/check-start.sh "$app" ;;
           esac
 
