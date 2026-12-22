@@ -16,6 +16,7 @@ class LibraryDrawingTest {
             Triple("dark", loadedPreviewState, true),
             Triple("selected", loadedPreviewState.copy(selected = ItemId("1")), false),
             Triple("syncing", syncingPreviewState, false),
+            Triple("collapsed", collapsedPreviewState, false),
             Triple("messages", messagesPreviewState, false),
             Triple("search", searchPreviewState, false),
             Triple("no-results", noResultsPreviewState, true),

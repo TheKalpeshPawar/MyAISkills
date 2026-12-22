@@ -7,8 +7,10 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
@@ -127,6 +129,25 @@ fun AppExpander(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    AppExpander(isOpen, onToggle, modifier) {
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/**
+ * A line with any content that opens and closes what is below it.
+ *
+ * @param contentPadding The space around the content that also reacts to clicks.
+ */
+@Composable
+fun AppExpander(
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    content: @Composable RowScope.() -> Unit,
+) {
     val interactions = remember { MutableInteractionSource() }
     val isFocused by interactions.collectIsFocusedAsState()
     Row(
@@ -135,16 +156,23 @@ fun AppExpander(
                 value = isOpen,
                 interactionSource = interactions,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
                 onValueChange = { onToggle() },
             )
             .focusRing(isFocused, AppTheme.colors.focusRing)
+            .padding(contentPadding)
             .defaultMinSize(minHeight = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (isOpen) AppIcons.ExpandMore else AppIcons.ChevronRight, null, Modifier.size(18.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium)
+        Icon(
+            painter = if (isOpen) AppIcons.ExpandMore else AppIcons.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = LocalContentColor.current.copy(alpha = if (enabled) 1f else 0.38f),
+        )
+        content()
     }
 }
 

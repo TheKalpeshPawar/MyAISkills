@@ -100,7 +100,7 @@ class MigrationIntegrationTest {
         assertThat(RoomSummaryDataSource(database.summaryDao()).summaries.first().map { it.text })
             .containsExactly("Reviews code.")
         assertThat(database.sourceDao().getSources().map { it.id }).containsExactly("/work/app")
-        assertThat(RoomSettingsDataSource(database.settingDao()).scale.first()).isEqualTo(AppScale.Normal)
+        assertThat(RoomSettingsDataSource(database.settingDao(), PathStyle.LINUX).scale.first()).isEqualTo(AppScale.Normal)
         database.close()
     }
 }

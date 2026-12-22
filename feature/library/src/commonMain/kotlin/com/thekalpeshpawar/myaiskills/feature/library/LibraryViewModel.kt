@@ -3,6 +3,8 @@ package com.thekalpeshpawar.myaiskills.feature.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thekalpeshpawar.myaiskills.core.catalogue.AgentCatalogue
+import com.thekalpeshpawar.myaiskills.core.common.Result
+import com.thekalpeshpawar.myaiskills.core.data.SettingsLocalDataSource
 import com.thekalpeshpawar.myaiskills.core.data.SummaryLocalDataSource
 import com.thekalpeshpawar.myaiskills.core.handover.HandoverStatus
 import com.thekalpeshpawar.myaiskills.core.handover.ImportProblem
@@ -19,7 +21,6 @@ import com.thekalpeshpawar.myaiskills.core.model.ItemId
 import com.thekalpeshpawar.myaiskills.core.model.ItemType
 import com.thekalpeshpawar.myaiskills.core.model.OverrideMark
 import com.thekalpeshpawar.myaiskills.core.model.SourceId
-import com.thekalpeshpawar.myaiskills.core.scan.AgentDetector
 import com.thekalpeshpawar.myaiskills.core.scan.ReadFailure
 import com.thekalpeshpawar.myaiskills.core.sync.Library
 import com.thekalpeshpawar.myaiskills.core.sync.LibraryObserver
@@ -49,7 +50,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -62,8 +62,8 @@ private val whitespace = Regex("""\s+""")
 class LibraryViewModel(
     library: LibraryObserver,
     summaries: SummaryLocalDataSource,
+    private val settings: SettingsLocalDataSource,
     private val runner: SyncRunner,
-    private val detector: AgentDetector,
     private val paths: DisplayPaths,
     handover: HandoverStatus,
     private val system: SystemActions,
@@ -72,6 +72,7 @@ class LibraryViewModel(
         val library: Library,
         val summaries: Map<ContentFingerprint, String>,
         val problems: List<UiText>,
+        val collapsed: Set<SourceId>,
     )
 
     private data class Choices(
@@ -89,20 +90,17 @@ class LibraryViewModel(
         summaries.summaries,
         handover.exportProblem,
         handover.importReport,
-    ) { items, written, exportProblem, report ->
+        settings.collapsedSources,
+    ) { items, written, exportProblem, report, collapsed ->
         val problems = listOfNotNull(
             exportProblem?.let { UiText(Res.string.library_export_failed, it.toUiText()) },
             report?.toUiText(),
         )
-        Content(items, written.associate { it.fingerprint to it.text }, problems)
-    }
-
-    private val globalPath: Flow<String> = runner.state.map { it.latest }.distinctUntilChanged().map {
-        detector.detectGlobal().joinToString("   ") { folder -> paths.short(folder.path.value) }
+        Content(items, written.associate { it.fingerprint to it.text }, problems, collapsed)
     }
 
     val state: StateFlow<LibraryState> =
-        combine(content, runner.state, runner.progress, globalPath, choices, ::toState)
+        combine(content, runner.state, runner.progress, choices, ::toState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryState())
 
     /** The typed search, without the delay that filtering adds to [state]. */
@@ -113,6 +111,7 @@ class LibraryViewModel(
         when (action) {
             LibraryAction.OnSyncAllClick -> runner.sync()
             is LibraryAction.OnSyncClick -> runner.sync(action.source)
+            is LibraryAction.OnGroupToggle -> saveCollapsed(action.source, action.isCollapsed)
             is LibraryAction.OnItemClick -> choices.update { it.copy(selected = action.id) }
             LibraryAction.OnCloseItem -> choices.update { it.copy(selected = null) }
             is LibraryAction.OnQueryChange -> changeFilter { it.copy(query = action.query) }
@@ -122,6 +121,13 @@ class LibraryViewModel(
             LibraryAction.OnClearFilterClick -> changeFilter { LibraryFilter() }
             LibraryAction.OnCopyCommandClick -> copyCommand()
             LibraryAction.OnGetSkillClick -> openSkillPage()
+        }
+    }
+
+    private fun saveCollapsed(source: SourceId, isCollapsed: Boolean) {
+        viewModelScope.launch {
+            val result = settings.saveCollapsed(source, isCollapsed)
+            choices.update { it.copy(failure = (result as? Result.Error)?.error?.toUiText()) }
         }
     }
 
@@ -150,7 +156,6 @@ class LibraryViewModel(
         content: Content,
         sync: SyncState,
         progress: ScanProgress?,
-        globalPath: String,
         choices: Choices,
     ): LibraryState {
         val library = content.library
@@ -159,13 +164,11 @@ class LibraryViewModel(
         val itemCount = library.groups.sumOf { it.items.size }
         val groups = library.groups.matching(filter, content.summaries).map { group ->
             group.toUi(
-                path = when (val id = group.source) {
-                    SourceId.Global -> globalPath
-                    is SourceId.Directory -> paths.short(id.path.value)
-                },
+                path = (group.source as? SourceId.Directory)?.let { paths.short(it.path.value) },
                 overrides = library.overrides,
                 summaries = content.summaries,
                 report = sync.reports[group.source],
+                isCollapsed = !filter.isActive && group.source in content.collapsed,
                 isSyncing = sync.isRunning && progress?.current == group.source,
             )
         }
@@ -235,16 +238,18 @@ class LibraryViewModel(
     }
 
     private fun ItemGroup.toUi(
-        path: String,
+        path: String?,
         overrides: Map<ItemId, OverrideMark>,
         summaries: Map<ContentFingerprint, String>,
         report: SourceReport?,
+        isCollapsed: Boolean,
         isSyncing: Boolean,
     ) = LibraryGroupUi(
         id = source,
         name = source.toUiText(paths),
         path = path,
         items = items.map { it.toUi(overrides[it.id], summaries[it.fingerprint]) },
+        isCollapsed = isCollapsed,
         isSyncing = isSyncing,
         failure = report?.failure?.toUiText(),
         problems = report?.problems.orEmpty().map { ProblemUi(paths.short(it.path), it.failure.toReason()) },

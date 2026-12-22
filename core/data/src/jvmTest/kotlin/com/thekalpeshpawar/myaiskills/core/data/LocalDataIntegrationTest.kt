@@ -46,7 +46,7 @@ class LocalDataIntegrationTest {
 
     private val sources get() = RoomSourceDataSource(database.sourceDao(), PathStyle.LINUX, setOf(claude, grok))
     private val items get() = RoomItemDataSource(database.itemDao(), PathStyle.LINUX)
-    private val settings get() = RoomSettingsDataSource(database.settingDao())
+    private val settings get() = RoomSettingsDataSource(database.settingDao(), PathStyle.LINUX)
     private val summaries get() = RoomSummaryDataSource(database.summaryDao())
 
     @BeforeTest
@@ -118,6 +118,23 @@ class LocalDataIntegrationTest {
 
         restart()
 
+        assertThat(settings.scale.first()).isEqualTo(AppScale.of(130))
+    }
+
+    @Test
+    fun `collapsed groups survive a restart until their folder is removed`() = runTest {
+        val other = SourceId.Directory(path("/work/50%_done"))
+        listOf(app, other).forEach { sources.addDirectory(it.path, repositoryRoot = null) }
+        settings.saveScale(AppScale.of(130))
+        listOf(SourceId.Global, app, other).forEach { settings.saveCollapsed(it, isCollapsed = true) }
+        settings.saveCollapsed(SourceId.Global, isCollapsed = false)
+
+        restart()
+        assertThat(settings.collapsedSources.first()).isEqualTo(setOf(app, other))
+        sources.removeDirectory(app)
+        sources.addDirectory(app.path, repositoryRoot = null)
+
+        assertThat(settings.collapsedSources.first()).isEqualTo(setOf(other))
         assertThat(settings.scale.first()).isEqualTo(AppScale.of(130))
     }
 

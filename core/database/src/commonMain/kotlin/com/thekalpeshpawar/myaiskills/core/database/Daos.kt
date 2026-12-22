@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 /** Sources and the agents chosen for them. */
 @Dao
 interface SourceDao {
+    @Query("DELETE FROM setting WHERE name = :name")
+    suspend fun deleteSetting(name: String)
+
     @Query("SELECT * FROM source ORDER BY id")
     fun observeSources(): Flow<List<SourceEntity>>
 
@@ -51,8 +54,10 @@ interface SourceDao {
         replaceSelectedAgents(id, agents.orEmpty())
     }
 
+    /** Deletes a source, its items, its choice of agents and the setting [settingName]. */
     @Transaction
-    suspend fun deleteSourceWithContent(id: String) {
+    suspend fun deleteSourceWithContent(id: String, settingName: String) {
+        deleteSetting(settingName)
         deleteItems(id)
         deleteSelectedAgents(id)
         deleteSource(id)
@@ -120,6 +125,12 @@ interface SummaryDao {
 interface SettingDao {
     @Query("SELECT value FROM setting WHERE name = :name")
     fun observeValue(name: String): Flow<String?>
+
+    @Query("SELECT name FROM setting WHERE substr(name, 1, length(:prefix)) = :prefix")
+    fun observeNames(prefix: String): Flow<List<String>>
+
+    @Query("DELETE FROM setting WHERE name = :name")
+    suspend fun deleteSetting(name: String)
 
     @Upsert
     suspend fun upsertSetting(setting: SettingEntity)

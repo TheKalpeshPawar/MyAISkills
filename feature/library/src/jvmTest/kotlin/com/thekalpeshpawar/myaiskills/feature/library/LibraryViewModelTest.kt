@@ -12,6 +12,7 @@ import com.thekalpeshpawar.myaiskills.core.common.DataError
 import com.thekalpeshpawar.myaiskills.core.common.EmptyResult
 import com.thekalpeshpawar.myaiskills.core.common.Result
 import com.thekalpeshpawar.myaiskills.core.data.ItemLocalDataSource
+import com.thekalpeshpawar.myaiskills.core.data.SettingsLocalDataSource
 import com.thekalpeshpawar.myaiskills.core.data.SourceLocalDataSource
 import com.thekalpeshpawar.myaiskills.core.data.SummaryLocalDataSource
 import com.thekalpeshpawar.myaiskills.core.handover.HandoverStatus
@@ -20,6 +21,7 @@ import com.thekalpeshpawar.myaiskills.core.handover.ImportReport
 import com.thekalpeshpawar.myaiskills.core.handover.RefusalReason
 import com.thekalpeshpawar.myaiskills.core.model.AgentId
 import com.thekalpeshpawar.myaiskills.core.model.AgentSelection
+import com.thekalpeshpawar.myaiskills.core.model.AppScale
 import com.thekalpeshpawar.myaiskills.core.model.ContentFingerprint
 import com.thekalpeshpawar.myaiskills.core.model.DetectedFolder
 import com.thekalpeshpawar.myaiskills.core.model.DirectoryPath
@@ -132,6 +134,19 @@ class LibraryViewModelTest {
         }
     }
 
+    private class FakeSettings : SettingsLocalDataSource {
+        var error: DataError.Local? = null
+        override val scale = MutableStateFlow(AppScale.Normal)
+        override val collapsedSources = MutableStateFlow(emptySet<SourceId>())
+        override suspend fun saveScale(scale: AppScale) = error("not used")
+
+        override suspend fun saveCollapsed(source: SourceId, isCollapsed: Boolean): EmptyResult<DataError.Local> {
+            error?.let { return Result.Error(it) }
+            collapsedSources.update { if (isCollapsed) it + source else it - source }
+            return Result.Success(Unit)
+        }
+    }
+
     private class FakeSystem : SystemActions {
         var works = true
         val copied = mutableListOf<String>()
@@ -144,6 +159,7 @@ class LibraryViewModelTest {
     private val exportProblem = MutableStateFlow<DataError.Local?>(null)
     private val report = MutableStateFlow<ImportReport?>(null)
     private val system = FakeSystem()
+    private val settings = FakeSettings()
     private val store = FakeStore()
     private val disk = FakeDisk()
     private val koin = koinApplication {
@@ -163,7 +179,7 @@ class LibraryViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         viewModel = LibraryViewModel(
-            koin.get(), store, koin.get(), disk, DisplayPaths("/home/sam"), HandoverStatus(exportProblem, report), system,
+            koin.get(), store, settings, koin.get(), DisplayPaths("/home/sam"), HandoverStatus(exportProblem, report), system,
         )
     }
 
@@ -192,7 +208,7 @@ class LibraryViewModelTest {
 
         val state = finishedSync()
         assertThat(state.isNothingFound).isFalse()
-        assertThat(state.groups.map { it.path }).containsExactly("~/.claude", "~/app")
+        assertThat(state.groups.map { it.path }).containsExactly(null, "~/app")
         assertThat(state.groups.map { it.items.single().overrides }).containsExactly(true, false)
         assertThat(state.groups.map { it.items.single().isOverridden }).containsExactly(false, true)
         assertThat(state.result).isEqualTo(SyncResultUi(added = 2, changed = 0, removed = 0))
@@ -349,6 +365,32 @@ class LibraryViewModelTest {
         assertThat(empty.isNothingFound).isFalse()
         found(LibraryAction.OnClearFilterClick, "/a", "/b", "/c")
         found(LibraryAction.OnTypeSelect(ItemType.HOOK), "/b")
+    }
+
+    @Test
+    fun `a collapsed group opens during a search and closes again afterwards`() = runBlocking {
+        store.items.value = listOf(item("/a"), item("/b", app))
+        viewModel.onAction(LibraryAction.OnGroupToggle(app, isCollapsed = true))
+        val collapsed = stateWhere { state -> state.itemCount == 2 && state.groups.any { it.isCollapsed } }
+        assertThat(collapsed.groups.map { it.isCollapsed }).containsExactly(false, true)
+        assertThat(collapsed.groups.map { it.items.size }).containsExactly(1, 1)
+
+        viewModel.onAction(LibraryAction.OnQueryChange("review"))
+        assertThat(stateWhere { it.filter.isActive }.groups.map { it.isCollapsed }).containsExactly(false, false)
+
+        viewModel.onAction(LibraryAction.OnClearFilterClick)
+        assertThat(stateWhere { !it.filter.isActive }.groups.map { it.isCollapsed }).containsExactly(false, true)
+        viewModel.onAction(LibraryAction.OnGroupToggle(app, isCollapsed = false))
+        assertThat(stateWhere { state -> state.groups.none { it.isCollapsed } }.groups).hasSize(2)
+    }
+
+    @Test
+    fun `a group that cannot be collapsed says why`() = runBlocking {
+        settings.error = DataError.Local.DISK_FULL
+
+        viewModel.onAction(LibraryAction.OnGroupToggle(app, isCollapsed = true))
+
+        assertThat(stateWhere { it.messages.isNotEmpty() }.messages).containsExactly(DataError.Local.DISK_FULL.toUiText())
     }
 
     @Test

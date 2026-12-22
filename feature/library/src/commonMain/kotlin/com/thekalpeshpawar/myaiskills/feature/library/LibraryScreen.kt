@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thekalpeshpawar.myaiskills.core.common.DataError
 import com.thekalpeshpawar.myaiskills.core.designsystem.AppButton
 import com.thekalpeshpawar.myaiskills.core.designsystem.AppDropdown
+import com.thekalpeshpawar.myaiskills.core.designsystem.AppExpander
 import com.thekalpeshpawar.myaiskills.core.designsystem.AppIcons
 import com.thekalpeshpawar.myaiskills.core.designsystem.AppLabel
 import com.thekalpeshpawar.myaiskills.core.designsystem.AppListRow
@@ -354,10 +356,10 @@ private sealed interface ListRow {
 }
 
 private fun rowsOf(groups: List<LibraryGroupUi>): List<ListRow> = groups.flatMap { group ->
-    listOf(ListRow.Header(group)) + if (group.items.isEmpty()) {
-        listOf(ListRow.Empty(group.id))
-    } else {
-        group.items.mapIndexed { index, item -> ListRow.Entry(item, isLast = index == group.items.lastIndex) }
+    listOf(ListRow.Header(group)) + when {
+        group.isCollapsed -> emptyList()
+        group.items.isEmpty() -> listOf(ListRow.Empty(group.id))
+        else -> group.items.mapIndexed { index, item -> ListRow.Entry(item, isLast = index == group.items.lastIndex) }
     }
 }
 
@@ -393,7 +395,13 @@ private fun GroupList(
         }
         items(rows, key = { it.key }, contentType = { it::class }) { row ->
             when (row) {
-                is ListRow.Header -> GroupHeader(row.group, state.isSyncing) { onAction(LibraryAction.OnSyncClick(row.group.id)) }
+                is ListRow.Header -> GroupHeader(
+                    group = row.group,
+                    canCollapse = !state.filter.isActive,
+                    isAnySyncing = state.isSyncing,
+                    onToggle = { onAction(LibraryAction.OnGroupToggle(row.group.id, !row.group.isCollapsed)) },
+                    onSyncClick = { onAction(LibraryAction.OnSyncClick(row.group.id)) },
+                )
                 is ListRow.Entry -> GroupRow(row.isLast) {
                     ItemRow(row.item, row.item.id == state.selected) { onAction(LibraryAction.OnItemClick(row.item.id)) }
                 }
@@ -420,33 +428,45 @@ private fun GroupRow(isLast: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun GroupHeader(group: LibraryGroupUi, isAnySyncing: Boolean, onSyncClick: () -> Unit) {
+private fun GroupHeader(
+    group: LibraryGroupUi,
+    canCollapse: Boolean,
+    isAnySyncing: Boolean,
+    onToggle: () -> Unit,
+    onSyncClick: () -> Unit,
+) {
     val name = group.name.asString()
-    Column(Modifier.groupFrame(isFirst = true, isLast = false)) {
+    val hasMessages = group.failure != null || group.problems.isNotEmpty()
+    Column(
+        Modifier
+            .padding(bottom = if (group.isCollapsed) AppSpacing.large else 0.dp)
+            .groupFrame(isFirst = true, isLast = group.isCollapsed),
+    ) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = when {
-                        group.failure != null -> AppIcons.FolderMissing
-                        group.id == SourceId.Global -> AppIcons.FolderOpen
-                        else -> AppIcons.Folder
-                    },
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Row(
+                AppExpander(
+                    isOpen = !group.isCollapsed,
+                    onToggle = onToggle,
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    enabled = canCollapse,
+                    contentPadding = PaddingValues(start = 12.dp, top = 13.dp, end = 10.dp, bottom = 13.dp),
                 ) {
+                    Icon(
+                        painter = when {
+                            group.failure != null -> AppIcons.FolderMissing
+                            group.id == SourceId.Global -> AppIcons.FolderOpen
+                            else -> AppIcons.Folder
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
                     Text(
                         text = name,
                         modifier = Modifier.widthIn(max = 240.dp).semantics { heading() },
@@ -454,13 +474,15 @@ private fun GroupHeader(group: LibraryGroupUi, isAnySyncing: Boolean, onSyncClic
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = group.path,
-                        modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.MiddleEllipsis,
-                    )
+                    group.path?.let { path ->
+                        Text(
+                            text = path,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.MiddleEllipsis,
+                        )
+                    }
                     Text("• ${itemsText(group.items.size)}", style = MaterialTheme.typography.labelSmall, softWrap = false)
                 }
                 val description = stringResource(Res.string.library_sync_description, name)
@@ -474,15 +496,15 @@ private fun GroupHeader(group: LibraryGroupUi, isAnySyncing: Boolean, onSyncClic
                 )
             }
         }
-        HorizontalDivider(color = AppTheme.colors.frame)
-        if (group.failure != null || group.problems.isNotEmpty()) {
+        if (hasMessages || !group.isCollapsed) HorizontalDivider(color = AppTheme.colors.frame)
+        if (hasMessages) {
             Surface(color = AppTheme.colors.panel) {
                 Column(Modifier.padding(AppSpacing.medium), verticalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
                     group.failure?.let { AppMessage(it.asString(), MessageType.ERROR) }
                     if (group.problems.isNotEmpty()) AppMessage(problemsText(group.problems), MessageType.WARNING)
                 }
             }
-            HorizontalDivider(color = AppTheme.colors.divider)
+            if (!group.isCollapsed) HorizontalDivider(color = AppTheme.colors.divider)
         }
     }
 }
@@ -550,7 +572,7 @@ internal val loadedPreviewState = LibraryState(
         LibraryGroupUi(
             id = SourceId.Global,
             name = UiText.plain("Global"),
-            path = "~/.claude   ~/.config/opencode   ~/.grok",
+            path = null,
             items = listOf(
                 LibraryItemUi(
                     ItemId("1"), "code-review", ItemType.SKILL, "Claude Code",
@@ -613,6 +635,10 @@ internal val syncingPreviewState = loadedPreviewState.copy(
     progress = ProgressUi(UiText.plain("weather-app"), position = 2, total = 3),
 )
 
+internal val collapsedPreviewState = syncingPreviewState.copy(
+    groups = syncingPreviewState.groups.mapIndexed { index, group -> group.copy(isCollapsed = index != 1) },
+)
+
 internal val searchPreviewState = loadedPreviewState.copy(
     groups = loadedPreviewState.groups.take(2).map { it.copy(items = it.items.take(1)) },
     filter = LibraryFilter(query = "review", type = ItemType.SKILL),
@@ -662,6 +688,10 @@ private fun SelectedPreview() = LibraryPreview(loadedPreviewState.copy(selected 
 @Preview(name = "Syncing with problems", widthDp = 1280, heightDp = 860)
 @Composable
 private fun SyncingPreview() = LibraryPreview(syncingPreviewState, darkTheme = false)
+
+@Preview(name = "Collapsed groups", widthDp = 1280, heightDp = 860)
+@Composable
+private fun CollapsedPreview() = LibraryPreview(collapsedPreviewState, darkTheme = false)
 
 @Preview(name = "Problems with summaries", widthDp = 1280, heightDp = 860)
 @Composable

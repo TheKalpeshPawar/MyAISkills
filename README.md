@@ -9,6 +9,7 @@ MyAISkills is a desktop app for Linux, macOS and Windows that shows which AI ski
 
 * **Everything in one list:** the global folders of your AI agents and the project folders that you choose.
 * **Search and filters:** by name, summary, type, agent and folder.
+* **Collapsible folders:** click the header of a folder to hide or show its items. The app remembers it.
 * **Overrides:** you see which item replaces another one with the same name.
 * **Optional AI summaries:** your own AI agent writes them through a skill. The app needs no account and no key.
 * **Any size:** Ctrl with plus and minus makes everything bigger or smaller, or Cmd on macOS. Ctrl with 0 goes back.

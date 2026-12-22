@@ -24,6 +24,7 @@ import com.thekalpeshpawar.myaiskills.core.common.EmptyResult
 import com.thekalpeshpawar.myaiskills.core.common.Result
 import com.thekalpeshpawar.myaiskills.core.data.SettingsLocalDataSource
 import com.thekalpeshpawar.myaiskills.core.model.AppScale
+import com.thekalpeshpawar.myaiskills.core.model.SourceId
 import kotlin.test.Test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +38,8 @@ class AppScalerTest {
         val stored = CompletableDeferred<AppScale>()
         var saved: AppScale? = null
         override val scale: Flow<AppScale> = flow { emit(stored.await()) }
+        override val collapsedSources: Flow<Set<SourceId>> = flow { emit(emptySet()) }
+        override suspend fun saveCollapsed(source: SourceId, isCollapsed: Boolean) = error("not used")
         override suspend fun saveScale(scale: AppScale): EmptyResult<DataError.Local> {
             saved = scale
             return Result.Success(Unit)

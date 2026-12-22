@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.map
 
 private const val GLOBAL_CHOICE = "default"
 private const val SCALE = "scale"
+private const val COLLAPSED_PREFIX = "collapsed:"
 
 /** @property initialAgents The agents that are chosen until the user makes a global choice. */
 internal class RoomSourceDataSource(
@@ -62,7 +63,7 @@ internal class RoomSourceDataSource(
     }
 
     override suspend fun removeDirectory(id: SourceId.Directory): EmptyResult<DataError.Local> = databaseCall {
-        findKey(id)?.let { dao.deleteSourceWithContent(it) }
+        findKey(id)?.let { dao.deleteSourceWithContent(it, COLLAPSED_PREFIX + it) }
     }
 
     override suspend fun setGlobalChoice(agents: Set<AgentId>): EmptyResult<DataError.Local> = databaseCall {
@@ -119,10 +120,23 @@ internal class RoomSummaryDataSource(private val dao: SummaryDao) : SummaryLocal
         databaseCall { dao.saveSummary(summary.toEntity(), item.value) }
 }
 
-internal class RoomSettingsDataSource(private val dao: SettingDao) : SettingsLocalDataSource {
+internal class RoomSettingsDataSource(
+    private val dao: SettingDao,
+    private val pathStyle: PathStyle,
+) : SettingsLocalDataSource {
     override val scale: Flow<AppScale> =
         dao.observeValue(SCALE).map { it?.toIntOrNull()?.let(AppScale::of) ?: AppScale.Normal }
 
+    override val collapsedSources: Flow<Set<SourceId>> = dao.observeNames(COLLAPSED_PREFIX).map { names ->
+        names.mapNotNull { it.removePrefix(COLLAPSED_PREFIX).toSourceId(pathStyle) }.toSet()
+    }
+
     override suspend fun saveScale(scale: AppScale): EmptyResult<DataError.Local> =
         databaseCall { dao.upsertSetting(SettingEntity(SCALE, scale.percent.toString())) }
+
+    override suspend fun saveCollapsed(source: SourceId, isCollapsed: Boolean): EmptyResult<DataError.Local> =
+        databaseCall {
+            val name = COLLAPSED_PREFIX + source.toKey()
+            if (isCollapsed) dao.upsertSetting(SettingEntity(name, "true")) else dao.deleteSetting(name)
+        }
 }

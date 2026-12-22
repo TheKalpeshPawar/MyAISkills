@@ -62,5 +62,10 @@ interface SummaryLocalDataSource {
 interface SettingsLocalDataSource {
     val scale: Flow<AppScale>
 
+    /** The sources whose items are hidden in the Library. */
+    val collapsedSources: Flow<Set<SourceId>>
+
     suspend fun saveScale(scale: AppScale): EmptyResult<DataError.Local>
+
+    suspend fun saveCollapsed(source: SourceId, isCollapsed: Boolean): EmptyResult<DataError.Local>
 }

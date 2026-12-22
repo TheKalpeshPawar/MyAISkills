@@ -78,7 +78,8 @@ data class SourceOptionUi(
 /**
  * The items of one source.
  *
- * @property path The shortened path, or all agent folders for the Global source.
+ * @property path The shortened path, or null for the Global source.
+ * @property isCollapsed Whether the items are hidden.
  * @property isSyncing Whether this source is being read.
  * @property failure Why the latest sync kept the earlier items, or null.
  * @property problems The files that the latest sync could not read.
@@ -86,8 +87,9 @@ data class SourceOptionUi(
 data class LibraryGroupUi(
     val id: SourceId,
     val name: UiText,
-    val path: String,
+    val path: String?,
     val items: List<LibraryItemUi>,
+    val isCollapsed: Boolean = false,
     val isSyncing: Boolean = false,
     val failure: UiText? = null,
     val problems: List<ProblemUi> = emptyList(),
@@ -136,6 +138,8 @@ sealed interface LibraryAction {
     data object OnSyncAllClick : LibraryAction
 
     data class OnSyncClick(val source: SourceId) : LibraryAction
+
+    data class OnGroupToggle(val source: SourceId, val isCollapsed: Boolean) : LibraryAction
 
     data class OnQueryChange(val query: String) : LibraryAction
 

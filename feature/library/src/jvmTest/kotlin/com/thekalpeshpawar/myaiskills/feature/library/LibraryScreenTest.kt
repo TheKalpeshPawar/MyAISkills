@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.thekalpeshpawar.myaiskills.core.designsystem.AppTheme
 import com.thekalpeshpawar.myaiskills.core.model.ItemId
@@ -46,6 +47,11 @@ class LibraryScreenTest {
                         is LibraryAction.OnItemClick -> state.copy(selected = action.id)
                         LibraryAction.OnCloseItem -> state.copy(selected = null)
                         is LibraryAction.OnQueryChange -> state.copy(filter = state.filter.copy(query = action.query))
+                        is LibraryAction.OnGroupToggle -> state.copy(
+                            groups = state.groups.map {
+                                if (it.id == action.source) it.copy(isCollapsed = action.isCollapsed) else it
+                            },
+                        )
                         else -> state
                     }
                 },
@@ -143,6 +149,43 @@ class LibraryScreenTest {
         show(loadedPreviewState)
         onNodeWithContentDescription("Sync Global").performClick()
         runOnIdle { assertThat(actions).containsExactly(LibraryAction.OnSyncClick(SourceId.Global)) }
+    }
+
+    @Test
+    fun `a click on a header hides the items and another one shows them`() = runComposeUiTest {
+        show(loadedPreviewState)
+
+        onNodeWithText("Global").performClick()
+        onNodeWithText("git-commit", substring = true).assertDoesNotExist()
+        onNodeWithText("test-writer", substring = true).assertIsDisplayed()
+        onNodeWithText("• 4 items", substring = true).assertIsDisplayed()
+        onNodeWithContentDescription("Sync Global").performClick()
+        onNodeWithText("Global").performClick()
+
+        onNodeWithText("git-commit", substring = true).assertIsDisplayed()
+        runOnIdle {
+            assertThat(actions).containsExactly(
+                LibraryAction.OnGroupToggle(SourceId.Global, isCollapsed = true),
+                LibraryAction.OnSyncClick(SourceId.Global),
+                LibraryAction.OnGroupToggle(SourceId.Global, isCollapsed = false),
+            )
+        }
+    }
+
+    @Test
+    fun `a disabled sync button does not collapse its group`() = runComposeUiTest {
+        show(syncingPreviewState)
+
+        onNodeWithContentDescription("Sync Global").performClick()
+
+        runOnIdle { assertThat(actions).isEmpty() }
+    }
+
+    @Test
+    fun `groups cannot be collapsed during a search`() = runComposeUiTest {
+        show(searchPreviewState)
+
+        onNodeWithText("Global").assertIsNotEnabled()
     }
 
     @Test

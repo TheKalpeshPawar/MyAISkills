@@ -150,6 +150,27 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `a collapsed group stays collapsed on the next visit`() = runComposeUiTest {
+        home.resolve(".claude/skills/tea-maker").mkdirs()
+        home.resolve(".claude/skills/tea-maker/SKILL.md")
+            .writeText("---\nname: tea-maker\ndescription: Makes tea.\n---\nBoil the water.")
+        getKoin().startServices()
+        setContent { App() }
+        waitFor("Makes tea.")
+
+        click("Global")
+        waitUntil { onAllNodes(hasText("Makes tea.")).fetchSemanticsNodes().isEmpty() }
+        click("Sources")
+        waitFor(sources)
+        click("Library")
+        waitFor("• 1 item")
+        onNodeWithText("Makes tea.").assertDoesNotExist()
+
+        click("Global")
+        waitFor("Makes tea.")
+    }
+
+    @Test
     fun `the size grows on every screen and is saved`() = runComposeUiTest {
         setContent { App() }
         waitFor(library)
